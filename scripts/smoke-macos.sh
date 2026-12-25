@@ -70,10 +70,11 @@ sleep 2; shot about
 grep -qi "alorak" smoke/about.txt || { echo "no About window"; exit 1; }
 keys -e 'key code 53'; sleep 1
 
-# File > PDF Details replaces the button the toolbar no longer has.
+# File > PDF Details replaces the button the toolbar no longer has. A permission
+# question of macOS may cover the heading, so look for a row.
 keys -e 'keystroke "i" using command down'
 sleep 2; shot details
-grep -qi "metadata" smoke/details.txt || { echo "no PDF details"; exit 1; }
+grep -qi "Page count" smoke/details.txt || { echo "no PDF details"; exit 1; }
 keys -e 'key code 53'; sleep 1
 
 # Only for looking at: dark theme, full screen and back.
