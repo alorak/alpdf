@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { readFileBytes } from "../web/src/file-bytes.js";
 import { showAbout } from "./about.js";
 import { isOpenShortcut, windowsMenuAction } from "./shortcuts.js";
 import "./titlebar.css";
@@ -35,7 +36,7 @@ export async function openExternalUrl(url) {
 async function printWithPdfKit({ blob, name, password }) {
   const headers = { "print-name": encodeURIComponent(name) };
   if (password !== null) headers["print-password"] = encodeURIComponent(password);
-  await invoke("print_pdf", await blob.arrayBuffer(), { headers })
+  await invoke("print_pdf", await readFileBytes(blob), { headers })
     .catch((error) => { throw new Error(messageOf(error)); });
 }
 

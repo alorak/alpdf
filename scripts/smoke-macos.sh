@@ -14,6 +14,10 @@ node --input-type=module -e '
   writeFileSync("smoke/second.pdf", createPdfFixture(5, { prefix: "SECOND" }));
   import { lockedPdf } from "./web/tests/helpers/feature-fixtures.mjs";
   writeFileSync("smoke/locked.pdf", lockedPdf());
+  // Blank space makes it larger than the 100 MiB WebKit reads at once; the end repeats where the index is.
+  const small = createPdfFixture(2, { prefix: "LARGE" });
+  const end = small.subarray(small.lastIndexOf("startxref"));
+  writeFileSync("smoke/large.pdf", Buffer.concat([small, Buffer.alloc(110 * 1024 * 1024, "\n"), end]));
 '
 
 codesign --verify --deep --strict "$app"
@@ -105,6 +109,12 @@ grep -q SECRET smoke/unlocked.txt || { echo "protected PDF did not open"; exit 1
 keys -e 'keystroke "p" using command down'; sleep 6; shot print-protected
 grep -qiE "Copies|Printer|Paper Size|Print" smoke/print-protected.txt || { echo "no print panel for the protected PDF"; exit 1; }
 keys -e 'key code 53'; sleep 2
+
+# A PDF larger than 100 MiB opens and is stored as well.
+open -a "$app" smoke/large.pdf
+wait_stored smoke/large.pdf
+sleep 3; shot large
+grep -q LARGE smoke/large.txt || { echo "large PDF did not open"; exit 1; }
 
 # Informative only: reading menus needs an accessibility permission.
 osascript -e 'with timeout of 15 seconds' \
