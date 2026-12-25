@@ -121,7 +121,7 @@ npm run dev      # uygulamayı geliştirme modunda açar
 | `npm test --prefix web` | Arayüzün birim testleri |
 | `mkdir -p dist && cargo test --manifest-path src-tauri/Cargo.toml` | Rust testleri |
 | `bash scripts/smoke-macos.sh` | `--target aarch64-apple-darwin` ile üretilen paketi gerçek Mac'te açıp dosya açma, yazdırma, parola ve çökmeden toparlanmayı dener |
-| `bash scripts/update-macos.sh` | Eski bir sürüm kurup kendini güncellemesini dener (`/Applications/alpdf.app` üzerine yazar) |
+| `scripts/update-macos.sh` | Eski bir sürümün kendini güncellemesini dener; kurulu uygulamayı ve arşivi sildiği için yalnızca CI'da çalışır |
 
 > [!CAUTION]
 > `smoke-macos.sh` kurulu alpdf ile aynı arşivi kullanır ve Mac'teki WebKit sayfa süreçlerini sonlandırır. Kendi Mac'inde çalıştırmadan önce yedek al ve Safari'deki işlerini kaydet.

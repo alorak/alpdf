@@ -2,6 +2,8 @@
 # Installs an old build, offers it a newer one signed with a throwaway key and
 # checks that the app replaces itself, restarts and keeps the user's PDF.
 set -euo pipefail
+# Replaces the installed app and clears its archive: never run this on a personal Mac.
+[ "${CI:-}" = true ] || { echo "This test only runs in CI."; exit 1; }
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); mkdir -p smoke
 port=8123
@@ -36,11 +38,29 @@ rm -f "$work/key"
 server=$!; trap 'kill $server 2>/dev/null || true; pkill -x alpdf || true' EXIT
 
 pkill -x alpdf || true; sleep 2
+rm -rf "$HOME/Library/WebKit/com.alorak.alpdf"
 test "$(version)" = 0.0.1
 open -a "$installed" smoke/first.pdf
 sleep 20; shot update-offer
 old=$(pgrep -x alpdf)
-osascript -e 'tell application "System Events" to tell process "alpdf"' -e 'set frontmost to true' -e 'delay 1' -e 'key code 36' -e 'end tell'
+osascript <<'SCRIPT'
+tell application "System Events" to tell process "alpdf"
+  set frontmost to true
+  delay 1
+  set seen to {}
+  repeat with candidate in windows
+    repeat with entry in buttons of candidate
+      set end of seen to (name of entry as text)
+      if (name of entry as text) starts with "Güncelle" then
+        click entry
+        return "pressed update"
+      end if
+    end repeat
+  end repeat
+  return "no update button in: " & (count of windows) & " windows, " & (seen as text)
+end tell
+SCRIPT
+sleep 3; shot update-running
 for _ in $(seq 1 45); do [ "$(version)" = 9.9.9 ] && break; sleep 1; done
 sleep 12; shot updated
 cat "$work/http.log" | tail -4
