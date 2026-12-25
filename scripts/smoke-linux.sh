@@ -25,6 +25,8 @@ node --input-type=module -e '
 
 fail() { echo "FAILED: $1"; shot failure; tail -n 20 smoke/app.log; exit 1; }
 shot() { import -window root "smoke/$1.png" || true; }
+# Dark pixels where a page of second.pdf, with its text at x, has "SECOND PAGE".
+has_text() { [ "$(convert "smoke/$1.png" -crop "170x40+$2+165" +repage -colorspace Gray -threshold 50% -format '%[fx:mean<1]' info:)" = 1 ]; }
 windows() { xdotool search --onlyvisible --name '^alpdf$' 2>/dev/null | wc -l; }
 processes() { pgrep -xc alpdf || true; }
 stored() {
@@ -77,6 +79,12 @@ xdotool key ctrl+o; sleep 3; shot open-dialog; wmctrl -l; xdotool key Escape; sl
 xdotool key ctrl+i; sleep 2; shot details; xdotool key Escape; sleep 1
 click 191 49; shot help-menu; xdotool key Down Down Return; sleep 2; shot about
 xdotool key Tab Return; sleep 5; shot update-check; xdotool key Escape; sleep 1; xdotool key Escape; sleep 1
+# Both pages of a pair must still show their text after they change place.
+click 1242 89; click 1200 214; sleep 3; shot two-pages
+has_text two-pages 320 || { echo "page 1 is blank in the two-page view"; exit 1; }
+has_text two-pages 805 || { echo "page 2 is blank in the two-page view"; exit 1; }
+click 1242 89; click 1200 138; sleep 2; shot one-page
+has_text one-page 563 || { echo "page 1 is blank after the two-page view"; exit 1; }
 click 1193 89; shot zoom-menu; xdotool key Escape; sleep 1
 click 69 89; click 145 810; shot language-list; xdotool type T; sleep 1; xdotool key Return; sleep 5; shot turkish
 click 69 89; click 335 810; shot theme-list; xdotool type K; sleep 1; xdotool key Return; sleep 1; shot dark-sidebar; xdotool key Escape; sleep 1
