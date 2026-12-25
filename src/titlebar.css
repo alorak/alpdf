@@ -1,0 +1,4 @@
+/* macOS: the window buttons sit in the toolbar's own row (titleBarStyle in
+   tauri.conf.json), so nothing else may start underneath them. */
+:root.window-buttons .brand { padding-left: 72px; }
+:root.window-buttons .workspace-sidebar { padding-top: 52px; }
