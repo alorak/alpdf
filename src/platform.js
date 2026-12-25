@@ -54,11 +54,20 @@ export function connectHost(actions) {
     "fit-width": actions.fitWidth,
     "presentation": actions.presentation,
     "backup": actions.backup,
+    "flush": () => actions.flush().catch((error) => console.warn("Save before reload failed:", error)),
     "quit": async () => {
       try { await actions.flush(); } catch (error) { console.warn("Final save failed:", error); }
       await invoke("quit_now");
     },
   };
+  // The menu shortcut is ⌘=, which is a different key on Turkish and other
+  // layouts. ⌘+ only gets here when the menu did not take it.
+  window.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === "+") {
+      event.preventDefault();
+      actions.zoomIn();
+    }
+  });
   listen("host-action", ({ payload }) => hostActions[payload.action]?.(payload.data))
     // Files that launched the app arrived before this listener existed.
     .then(openPending);

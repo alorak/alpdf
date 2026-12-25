@@ -4,7 +4,7 @@ use tauri::{
     AppHandle, Wry,
 };
 
-use crate::{files, hide_window, host_action, request_quit, show_window};
+use crate::{files, hide_window, host_action, reload, request_quit, show_window};
 
 /// Entries that only trigger the matching action inside the page.
 const PAGE_ACTIONS: &[&str] = &[
@@ -65,6 +65,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("fit-page", "Sayfayı Sığdır", Some("CmdOrCtrl+0"))?)
         .item(&item("fit-width", "Genişliğe Sığdır", Some("CmdOrCtrl+1"))?)
         .separator()
+        .item(&item("reload", "Yeniden Yükle", Some("CmdOrCtrl+R"))?)
+        .separator()
         .item(&item(
             "presentation",
             "Sunum Modu",
@@ -93,6 +95,7 @@ pub fn handle(app: &AppHandle, id: &str) {
         "show" => show_window(app),
         "close" => hide_window(app),
         "quit" => request_quit(app),
+        "reload" => reload(app),
         _ if PAGE_ACTIONS.contains(&action) => {
             show_window(app);
             host_action(app, action, Value::Null);

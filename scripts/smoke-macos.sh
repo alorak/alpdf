@@ -27,7 +27,8 @@ stored() {
 }
 shot() {
   screencapture -x "smoke/$1.png" || return 0
-  echo "screen $1: $(swift scripts/screen-text.swift "smoke/$1.png" 2>&1 | tail -1)"
+  swift scripts/screen-text.swift "smoke/$1.png" 2>&1 | tail -1 > "smoke/$1.txt" || true
+  echo "screen $1: $(cat "smoke/$1.txt")"
 }
 wait_stored() {
   for _ in $(seq 1 60); do
@@ -48,6 +49,19 @@ wait_stored smoke/second.pdf
 stored smoke/first.pdf                  # and did not replace the first one
 sleep 3; shot second
 pgrep -x alpdf >/dev/null
+
+# macOS may end the page process at any time; the app has to come back by itself.
+pkill -f com.apple.WebKit.WebContent
+sleep 8; shot recovered
+grep -q SECOND smoke/recovered.txt || { echo "page did not recover"; exit 1; }
+
+# Informative only: reading menus needs an accessibility permission.
+osascript -e 'with timeout of 15 seconds' \
+  -e 'tell application "System Events" to tell process "alpdf"' \
+  -e 'click menu bar item 1 of menu bar 2' -e 'delay 1' \
+  -e 'set found to name of every menu item of menu 1 of menu bar item 1 of menu bar 2' \
+  -e 'key code 53' -e 'return found' -e 'end tell' -e 'end timeout' 2>&1 | sed 's/^/menu bar icon: /' || true
+
 osascript -e 'tell application id "com.alorak.alpdf" to quit' || true
 sleep 3
 if pgrep -x alpdf >/dev/null; then echo "still running after quit"; exit 1; fi
