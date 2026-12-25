@@ -81,7 +81,6 @@ The two archives are separate and do not sync. To move yours, use **Library → 
 
 - No OCR, and the contents of a PDF cannot be edited. Highlights and bookmarks are not written into the PDF file.
 - Pages of password-protected PDFs cannot be exported to a new PDF.
-- On Windows some menu shortcuts, such as <kbd>Ctrl+Shift+L</kbd>, do not work yet; use the menu instead.
 - Up to 20 collections, 20 workspaces per collection, and 100 bookmarks and 100 pages from other PDFs per workspace.
 
 ## Development

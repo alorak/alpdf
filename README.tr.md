@@ -81,7 +81,6 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 - OCR yoktur, PDF'nin içeriği düzenlenemez. Vurgular ve yer imleri PDF dosyasına yazılmaz.
 - Parola korumalı PDF'lerin sayfaları yeni bir PDF'ye aktarılamaz.
-- Windows'ta <kbd>Ctrl+Shift+L</kbd> gibi bazı menü kısayolları şimdilik çalışmaz, menüden tıklamak gerekir.
 - En fazla 20 çanta; çanta başına 20 workspace; workspace başına 100 yer imi ve başka PDF'lerden 100 sayfa.
 
 ## Geliştirme

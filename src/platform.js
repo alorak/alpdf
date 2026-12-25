@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { showAbout } from "./about.js";
+import { windowsMenuAction } from "./shortcuts.js";
 import "./titlebar.css";
 
 // Desktop counterpart of web/src/platform.js; vite.config.js swaps them.
@@ -39,6 +40,7 @@ async function printWithPdfKit({ blob, name, password }) {
 }
 
 const isMac = navigator.userAgent.includes("Mac OS X");
+const isWindows = navigator.userAgent.includes("Windows");
 
 // Other systems print rendered pages through the web view's own print dialog.
 export const printPdf = isMac ? printWithPdfKit : null;
@@ -70,6 +72,9 @@ function joinTitleBar() {
   });
   void update();
 }
+
+/** Menu entries that act on the window or the app instead of the page. */
+const NATIVE_ACTIONS = new Set(["close", "quit", "reload", "fullscreen"]);
 
 let lastRecents = "";
 export function publishRecents(recents) {
@@ -117,17 +122,28 @@ export function connectHost(actions) {
       await invoke("quit_now");
     },
   };
+  if (isWindows) {
+    // Ahead of the page, so that every shortcut does what its menu entry does.
+    window.addEventListener("keydown", (event) => {
+      const action = windowsMenuAction(event);
+      if (!action) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // A held key must not flip the library or full screen back and forth.
+      if (event.repeat && !action.startsWith("zoom-")) return;
+      if (NATIVE_ACTIONS.has(action)) {
+        invoke("menu_action", { action }).catch((error) => console.warn("Menu shortcut failed:", error));
+      } else {
+        hostActions[action]();
+      }
+    }, true);
+  }
   // The menu shortcut is ⌘=, which is a different key on Turkish and other
   // layouts. ⌘+ only gets here when the menu did not take it.
   window.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === "+") {
       event.preventDefault();
       actions.zoomIn();
-    }
-    // On Windows a menu shortcut does not work while the page has the focus.
-    if (event.ctrlKey && !event.shiftKey && !event.altKey && !isMac && event.key.toLowerCase() === "i") {
-      event.preventDefault();
-      actions.pdfInfo();
     }
   });
   listen("host-action", ({ payload }) => hostActions[payload.action]?.(payload.data))
