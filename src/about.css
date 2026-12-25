@@ -1,0 +1,5 @@
+.about-dialog { width: min(480px, calc(100vw - 30px)); }
+.about-dialog small { display: block; margin-top: 4px; color: var(--muted, #718096); font-size: 12px; }
+.about-dialog h3 { margin: 18px 0 0; color: var(--text, #17263c); font-size: 13px; }
+.about-dialog p { margin: 6px 0; color: var(--text-2, #33435d); font-size: 13px; line-height: 1.6; }
+.about-dialog a { color: var(--accent-text, #3f63d8); font-size: 13px; font-weight: 650; text-underline-offset: 3px; }

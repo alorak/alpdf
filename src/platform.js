@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { showAbout } from "./about.js";
 import "./titlebar.css";
 
 // Desktop counterpart of web/src/platform.js; vite.config.js swaps them.
@@ -45,6 +46,11 @@ export const printPdf = isMac ? printWithPdfKit : null;
 /** The window frame and native dialogs follow the theme chosen in the page. */
 export function publishTheme(choice) {
   invoke("set_theme", { choice }).catch((error) => console.warn("Window theme failed:", error));
+}
+
+/** Menus, tray and native dialogs use the language of the page. */
+export function publishLanguage(language) {
+  invoke("set_language", { language }).catch((error) => console.warn("Menu language failed:", error));
 }
 
 /** The toolbar doubles as the macOS title bar: it moves the window and leaves
@@ -98,6 +104,8 @@ export function connectHost(actions) {
     "presentation": actions.presentation,
     "backup": actions.backup,
     "print": actions.print,
+    "pdf-info": actions.pdfInfo,
+    "about": (version) => showAbout(version, openExternalUrl),
     "notify": actions.notify,
     "flush": () => actions.flush().catch((error) => console.warn("Save before reload failed:", error)),
     "restart": async () => {
@@ -115,6 +123,11 @@ export function connectHost(actions) {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === "+") {
       event.preventDefault();
       actions.zoomIn();
+    }
+    // On Windows a menu shortcut does not work while the page has the focus.
+    if (event.ctrlKey && !event.shiftKey && !event.altKey && !isMac && event.key.toLowerCase() === "i") {
+      event.preventDefault();
+      actions.pdfInfo();
     }
   });
   listen("host-action", ({ payload }) => hostActions[payload.action]?.(payload.data))

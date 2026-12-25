@@ -1,4 +1,5 @@
 mod files;
+mod language;
 mod links;
 mod menu;
 mod print;
@@ -169,12 +170,14 @@ pub fn run() {
             links::open_url,
             print::print_pdf,
             updates::restart_now,
+            language::set_language,
             set_theme,
             is_fullscreen,
             quit_now
         ])
         .setup(|app| {
             files::remove_stale_saves(app.handle());
+            language::restore(app.handle());
             app.set_menu(menu::build(app.handle())?)?;
             tray::create(app.handle())?;
             updates::watch(app.handle());
