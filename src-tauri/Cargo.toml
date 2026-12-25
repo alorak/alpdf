@@ -16,6 +16,7 @@ tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2.14"
 percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
@@ -26,10 +27,6 @@ objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
 objc2-pdf-kit = "0.3"
-
-# macOS already hands files to the running app; elsewhere a second launch starts a new process.
-[target.'cfg(not(target_os = "macos"))'.dependencies]
-tauri-plugin-single-instance = "2"
 
 [profile.release]
 codegen-units = 1

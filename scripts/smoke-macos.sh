@@ -51,6 +51,9 @@ wait_stored smoke/second.pdf
 stored smoke/first.pdf                  # and did not replace the first one
 sleep 3; shot second
 pgrep -x alpdf >/dev/null
+# Even a forced second copy must not get a window or write to the same archive.
+open -n -a "$app"; sleep 5
+test "$(pgrep -x alpdf | wc -l | tr -d ' ')" = 1 || { echo "a second copy is running"; exit 1; }
 
 # macOS may end the page process at any time; the app has to come back by itself.
 pkill -f com.apple.WebKit.WebContent

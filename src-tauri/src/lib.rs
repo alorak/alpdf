@@ -137,7 +137,7 @@ pub fn run() {
     };
     // Two processes would write to the same archive, so a second launch only
     // passes its files to the first one. This has to be the first plugin.
-    #[cfg(not(target_os = "macos"))]
+    // macOS reuses the running app by itself, except for another copy of it.
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, folder| {
         show_window(app);
         files::open(

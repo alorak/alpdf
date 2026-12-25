@@ -53,7 +53,6 @@ fn is_pdf(path: &Path) -> bool {
 
 /// Files named on the command line. Relative names belong to the folder the
 /// command was run in, which is not the folder of an app that already runs.
-#[cfg(not(target_os = "macos"))]
 pub fn from_arguments(
     arguments: impl Iterator<Item = std::ffi::OsString>,
     folder: &Path,
@@ -273,7 +272,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(target_os = "macos"))]
     fn relative_arguments_belong_to_the_calling_folder() {
         let folder = std::env::temp_dir();
         let absolute = folder.join("b.pdf");
