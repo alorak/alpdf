@@ -77,8 +77,8 @@ xdotool key ctrl+o; sleep 3; shot open-dialog; wmctrl -l; xdotool key Escape; sl
 xdotool key ctrl+i; sleep 2; shot details; xdotool key Escape; sleep 1
 click 191 49; shot help-menu; xdotool key Down Down Return; sleep 2; shot about; xdotool key Escape; sleep 1
 click 1193 89; shot zoom-menu; xdotool key Escape; sleep 1
-click 69 89; click 220 764; shot language-list; xdotool type T; sleep 1; xdotool key Return; sleep 5; shot turkish
-click 69 89; click 335 810; sleep 1; shot dark-sidebar; xdotool key Escape; sleep 1
+click 69 89; click 145 810; shot language-list; xdotool type T; sleep 1; xdotool key Return; sleep 5; shot turkish
+click 69 89; click 335 810; shot theme-list; xdotool type K; sleep 1; xdotool key Return; sleep 1; shot dark-sidebar; xdotool key Escape; sleep 1
 click 59 49; shot dark-file-menu; xdotool key Escape; sleep 1
 xdotool key ctrl+q
 wait_for "quit ends the app" process_count_is 0
