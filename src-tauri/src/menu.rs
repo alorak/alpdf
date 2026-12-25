@@ -1,10 +1,15 @@
 use serde_json::Value;
 use tauri::{
-    menu::{AboutMetadata, IsMenuItem, Menu, MenuBuilder, MenuItem, SubmenuBuilder},
+    menu::{
+        AboutMetadata, IsMenuItem, Menu, MenuBuilder, MenuItem, SubmenuBuilder, HELP_SUBMENU_ID,
+    },
     AppHandle, Wry,
 };
 
-use crate::{files, hide_window, host_action, reload, request_quit, show_window, updates};
+use crate::{files, hide_window, host_action, links, reload, request_quit, show_window, updates};
+
+// Without www the site has no valid certificate.
+const WEBSITE: &str = "https://www.alorak.com";
 
 /// Entries that only trigger the matching action inside the page.
 const PAGE_ACTIONS: &[&str] = &[
@@ -27,6 +32,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let about = Some(AboutMetadata {
         name: Some("alpdf".into()),
         version: Some(app.package_info().version.to_string()),
+        // The macOS panel has no website field; the others have no credits.
+        credits: Some("alorak.com".into()),
+        website: Some(WEBSITE.into()),
+        website_label: Some("alorak.com".into()),
         ..Default::default()
     });
 
@@ -99,13 +108,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("show", "alpdf'i Göster", None)?)
         .build()?;
 
+    // This id lets macOS add its menu search field.
+    let help = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, "Yardım")
+        .item(&item("website", "alorak.com", None)?);
     #[cfg(not(target_os = "macos"))]
-    let help = SubmenuBuilder::new(app, "Yardım")
-        .about_with_text("alpdf Hakkında", about)
-        .build()?;
+    let help = help.separator().about_with_text("alpdf Hakkında", about);
+    let help = help.build()?;
 
     #[cfg(target_os = "macos")]
-    let menus: [&dyn IsMenuItem<Wry>; 5] = [&application, &file, &edit, &view, &window];
+    let menus: [&dyn IsMenuItem<Wry>; 6] = [&application, &file, &edit, &view, &window, &help];
     #[cfg(not(target_os = "macos"))]
     let menus: [&dyn IsMenuItem<Wry>; 4] = [&file, &edit, &view, &help];
     MenuBuilder::new(app).items(&menus).build()
@@ -122,6 +133,11 @@ pub fn handle(app: &AppHandle, id: &str) {
         "quit" => request_quit(app),
         "reload" => reload(app),
         "update" => updates::check_from_menu(app),
+        "website" => {
+            if let Err(error) = links::open_url(app.clone(), WEBSITE.into()) {
+                eprintln!("Opening the website failed: {error}");
+            }
+        }
         #[cfg(not(target_os = "macos"))]
         "fullscreen" => crate::toggle_fullscreen(app),
         _ if PAGE_ACTIONS.contains(&action) => {
