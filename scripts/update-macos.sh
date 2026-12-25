@@ -41,25 +41,34 @@ pkill -x alpdf || true; sleep 2
 rm -rf "$HOME/Library/WebKit/com.alorak.alpdf"
 test "$(version)" = 0.0.1
 open -a "$installed" smoke/first.pdf
-sleep 20; shot update-offer
-old=$(pgrep -x alpdf)
-osascript <<'SCRIPT'
+press_update() {
+  osascript 2>&1 <<'SCRIPT'
 tell application "System Events" to tell process "alpdf"
   set frontmost to true
-  delay 1
-  set seen to {}
+  set seen to ""
   repeat with candidate in windows
-    repeat with entry in buttons of candidate
-      set end of seen to (name of entry as text)
-      if (name of entry as text) starts with "Güncelle" then
-        click entry
-        return "pressed update"
-      end if
+    set places to {contents of candidate} & (sheets of candidate)
+    repeat with place in places
+      repeat with entry in buttons of place
+        set label to (name of entry as text)
+        set seen to seen & " [" & label & "]"
+        if label starts with "Güncelle" then
+          click entry
+          return "pressed update"
+        end if
+      end repeat
     end repeat
   end repeat
-  return "no update button in: " & (count of windows) & " windows, " & (seen as text)
+  return "no offer yet:" & seen
 end tell
 SCRIPT
+}
+sleep 14
+old=$(pgrep -x alpdf)
+for _ in $(seq 1 30); do
+  grep -q latest.json "$work/http.log" && { sleep 3; shot update-offer; answer=$(press_update); echo "$answer"; [[ "$answer" == pressed* ]] && break; }
+  sleep 3
+done
 sleep 3; shot update-running
 for _ in $(seq 1 45); do [ "$(version)" = 9.9.9 ] && break; sleep 1; done
 sleep 12; shot updated

@@ -8,11 +8,13 @@ use std::{
 };
 
 use serde_json::{json, Value};
-use tauri::{async_runtime::block_on, AppHandle, Manager, Url};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri::{async_runtime::block_on, AppHandle, Manager, Url, Wry};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
+};
 use tauri_plugin_updater::UpdaterExt;
 
-use crate::{host_action, show_window};
+use crate::{host_action, show_window, MAIN_WINDOW};
 
 /// Set while building a release. Builds without the key cannot update themselves.
 const PUBLIC_KEY: Option<&str> = option_env!("ALPDF_UPDATER_PUBKEY");
@@ -126,13 +128,12 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
         });
     }
 
-    let accepted = app
-        .dialog()
-        .message(question(
-            &update.current_version,
-            &update.version,
-            update.body.as_deref(),
-        ))
+    let text = question(
+        &update.current_version,
+        &update.version,
+        update.body.as_deref(),
+    );
+    let accepted = message(app, text)
         .title("Yeni sürüm hazır")
         .buttons(MessageDialogButtons::OkCancelCustom(
             "Güncelle ve Yeniden Başlat".into(),
@@ -197,13 +198,18 @@ fn question(current: &str, new: &str, notes: Option<&str>) -> String {
     text
 }
 
+/// Attached to the window; on its own only while the app is hidden in the background.
+fn message(app: &AppHandle, text: impl Into<String>) -> MessageDialogBuilder<Wry> {
+    let dialog = app.dialog().message(text);
+    match app.get_webview_window(MAIN_WINDOW) {
+        Some(window) if window.is_visible().unwrap_or(false) => dialog.parent(&window),
+        _ => dialog,
+    }
+}
+
 fn inform(app: &AppHandle, title: &str, text: &str, kind: MessageDialogKind) {
     show_window(app);
-    app.dialog()
-        .message(text)
-        .title(title)
-        .kind(kind)
-        .blocking_show();
+    message(app, text).title(title).kind(kind).blocking_show();
 }
 
 #[cfg(test)]
