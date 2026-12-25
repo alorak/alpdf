@@ -21,6 +21,7 @@
 | --- | --- |
 | `web/` | alorak/pdf alt modülü. Arayüz değişiklikleri orada yapılır, kod buraya kopyalanmaz. |
 | `src/platform.js` | Arayüz ile Rust arasındaki köprü. `vite.config.js` derlemede web sürümünün aynı adlı modülünün yerine bunu koyar. |
+| `src/about.js` | Yardım → Hakkında penceresi ve altı dildeki metni |
 | `src-tauri/src/lib.rs` | Pencere, çıkış ve sayfa süreci kapandığında toparlanma |
 | `src-tauri/src/files.rs` | Dosya açma ve kaydetme |
 | `src-tauri/src/menu.rs`, `tray.rs` | Uygulama menüsü ve sistem simgesi |

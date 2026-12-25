@@ -1,8 +1,6 @@
-use serde_json::Value;
+use serde_json::{json, Value};
 use tauri::{
-    menu::{
-        AboutMetadata, IsMenuItem, Menu, MenuBuilder, MenuItem, SubmenuBuilder, HELP_SUBMENU_ID,
-    },
+    menu::{IsMenuItem, Menu, MenuBuilder, MenuItem, SubmenuBuilder, HELP_SUBMENU_ID},
     AppHandle, Wry,
 };
 
@@ -24,6 +22,7 @@ const PAGE_ACTIONS: &[&str] = &[
     "fit-width",
     "presentation",
     "print",
+    "pdf-info",
 ];
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
@@ -31,19 +30,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         MenuItem::with_id(app, format!("menu:{id}"), text, true, keys)
     };
 
-    let about = Some(AboutMetadata {
-        name: Some("alpdf".into()),
-        version: Some(app.package_info().version.to_string()),
-        // The macOS panel has no website field; the others have no credits.
-        credits: Some("alorak.com".into()),
-        website: Some(WEBSITE.into()),
-        website_label: Some("alorak.com".into()),
-        ..Default::default()
-    });
-
     #[cfg(target_os = "macos")]
     let mut application =
-        SubmenuBuilder::new(app, "alpdf").about_with_text(t("About alpdf"), about);
+        SubmenuBuilder::new(app, "alpdf").item(&item("about", t("About alpdf"), None)?);
     #[cfg(target_os = "macos")]
     if updates::public_key().is_some() {
         application = application.item(&item("update", t("Check for Updates…"), None)?);
@@ -62,6 +51,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("library", t("Library"), Some("CmdOrCtrl+Shift+L"))?)
         .separator()
         .item(&item("print", t("Print…"), Some("CmdOrCtrl+P"))?)
+        .item(&item("pdf-info", t("PDF Details…"), Some("CmdOrCtrl+I"))?)
         .item(&item("backup", t("Back Up Everything…"), None)?)
         .separator()
         .item(&item("close", t("Close Window"), Some("CmdOrCtrl+W"))?);
@@ -112,10 +102,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
     // This id lets macOS add its menu search field.
     let help = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, t("Help"))
-        .item(&item("website", "alorak.com", None)?);
-    #[cfg(not(target_os = "macos"))]
-    let help = help.separator().about_with_text(t("About alpdf"), about);
-    let help = help.build()?;
+        .item(&item("website", "alorak.com", None)?)
+        .item(&item("about", t("About"), None)?)
+        .build()?;
 
     #[cfg(target_os = "macos")]
     let menus: [&dyn IsMenuItem<Wry>; 6] = [&application, &file, &edit, &view, &window, &help];
@@ -135,6 +124,12 @@ pub fn handle(app: &AppHandle, id: &str) {
         "quit" => request_quit(app),
         "reload" => reload(app),
         "update" => updates::check_from_menu(app),
+        // The page shows it, because the native panels have no links.
+        "about" => {
+            show_window(app);
+            let version = app.package_info().version.to_string();
+            host_action(app, "about", json!(version));
+        }
         "website" => {
             if let Err(error) = links::open_url(app.clone(), WEBSITE.into()) {
                 eprintln!("Opening the website failed: {error}");

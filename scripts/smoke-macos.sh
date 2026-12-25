@@ -64,6 +64,28 @@ sleep 6; shot print
 grep -qiE "Copies|Printer|Paper Size|Print" smoke/print.txt || { echo "no print panel"; exit 1; }
 keys -e 'key code 53'; sleep 2
 
+# Help > About names the project page.
+keys -e 'click menu item "About" of menu 1 of menu bar item "Help" of menu bar 1'
+sleep 2; shot about
+grep -qi "alorak" smoke/about.txt || { echo "no About window"; exit 1; }
+keys -e 'key code 53'; sleep 1
+
+# File > PDF Details replaces the button the toolbar no longer has.
+keys -e 'keystroke "i" using command down'
+sleep 2; shot details
+grep -qi "metadata" smoke/details.txt || { echo "no PDF details"; exit 1; }
+keys -e 'key code 53'; sleep 1
+
+# Only for looking at: dark theme, full screen and back.
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
+sleep 3; shot dark
+keys -e 'keystroke "f" using {control down, command down}' || true
+sleep 4; shot fullscreen
+keys -e 'keystroke "f" using {control down, command down}' || true
+sleep 4; shot after-fullscreen
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true
+sleep 2
+
 # A protected PDF asks for its password and opens with it.
 open -a "$app" smoke/locked.pdf; sleep 5; shot locked
 grep -qi password smoke/locked.txt || { echo "no password prompt"; exit 1; }

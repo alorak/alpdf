@@ -20,6 +20,7 @@ static CURRENT: AtomicUsize = AtomicUsize::new(0);
 const TEXTS: &[[&str; 6]] = &[
     // Menu bar
     ["About alpdf", "alpdf Hakkında", "Über alpdf", "Acerca de alpdf", "À propos d’alpdf", "Informazioni su alpdf"],
+    ["About", "Hakkında", "Info", "Acerca de", "À propos", "Informazioni"],
     ["Check for Updates…", "Güncellemeleri Denetle…", "Nach Updates suchen…", "Buscar actualizaciones…", "Rechercher les mises à jour…", "Verifica aggiornamenti…"],
     ["Hide alpdf", "alpdf'i Gizle", "alpdf ausblenden", "Ocultar alpdf", "Masquer alpdf", "Nascondi alpdf"],
     ["Hide Others", "Diğerlerini Gizle", "Andere ausblenden", "Ocultar otros", "Masquer les autres", "Nascondi altre"],
@@ -28,6 +29,7 @@ const TEXTS: &[[&str; 6]] = &[
     ["File", "Dosya", "Datei", "Archivo", "Fichier", "File"],
     ["Open PDF…", "PDF Aç…", "PDF öffnen…", "Abrir PDF…", "Ouvrir un PDF…", "Apri PDF…"],
     ["Library", "Library", "Bibliothek", "Biblioteca", "Bibliothèque", "Libreria"],
+    ["PDF Details…", "PDF Bilgileri…", "PDF-Informationen…", "Información del PDF…", "Informations sur le PDF…", "Informazioni sul PDF…"],
     ["Print…", "Yazdır…", "Drucken…", "Imprimir…", "Imprimer…", "Stampa…"],
     ["Back Up Everything…", "Tümünü Yedekle…", "Alles sichern…", "Hacer copia de todo…", "Tout sauvegarder…", "Esegui backup di tutto…"],
     ["Close Window", "Pencereyi Kapat", "Fenster schließen", "Cerrar ventana", "Fermer la fenêtre", "Chiudi finestra"],

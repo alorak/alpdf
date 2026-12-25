@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { showAbout } from "./about.js";
 import "./titlebar.css";
 
 // Desktop counterpart of web/src/platform.js; vite.config.js swaps them.
@@ -103,6 +104,8 @@ export function connectHost(actions) {
     "presentation": actions.presentation,
     "backup": actions.backup,
     "print": actions.print,
+    "pdf-info": actions.pdfInfo,
+    "about": (version) => showAbout(version, openExternalUrl),
     "notify": actions.notify,
     "flush": () => actions.flush().catch((error) => console.warn("Save before reload failed:", error)),
     "restart": async () => {
