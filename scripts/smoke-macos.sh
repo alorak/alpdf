@@ -19,9 +19,15 @@ lipo -archs "$app/Contents/MacOS/alpdf"
 plutil -extract CFBundleDocumentTypes json -o - "$app/Contents/Info.plist"; echo
 
 stored() {
-  local want
+  local want hashes
   want=$(shasum -a 256 "$1" | cut -d" " -f1)
-  find "$store" "$HOME/Library/Containers/com.alorak.alpdf" -name "*.blob" -exec shasum -a 256 {} + 2>/dev/null | grep -q "$want"
+  [ -d "$store" ] || return 1
+  hashes=$(find "$store" -name "*.blob" -exec shasum -a 256 {} + 2>/dev/null) || true
+  [[ "$hashes" == *"$want"* ]]
+}
+shot() {
+  screencapture -x "smoke/$1.png" || return 0
+  echo "screen $1: $(swift scripts/screen-text.swift "smoke/$1.png" 2>&1 | tail -1)"
 }
 wait_stored() {
   for _ in $(seq 1 60); do
@@ -29,21 +35,21 @@ wait_stored() {
     sleep 1
   done
   echo "not stored: $1"
-  screencapture -x "smoke/failure.png" || true
+  shot failure
   find "$store" -type f 2>/dev/null | head -40
   return 1
 }
 
 open -a "$app" smoke/first.pdf          # file launches the app
 wait_stored smoke/first.pdf
-sleep 3; screencapture -x smoke/first.png || true
+sleep 3; shot first
 open -a "$app" smoke/second.pdf         # file reaches the running app
 wait_stored smoke/second.pdf
 stored smoke/first.pdf                  # and did not replace the first one
-sleep 3; screencapture -x smoke/second.png || true
+sleep 3; shot second
 pgrep -x alpdf >/dev/null
 osascript -e 'tell application id "com.alorak.alpdf" to quit' || true
 sleep 3
 if pgrep -x alpdf >/dev/null; then echo "still running after quit"; exit 1; fi
-open -a "$app"; sleep 8; screencapture -x smoke/relaunch.png || true
+open -a "$app"; sleep 8; shot relaunch
 pkill -x alpdf || true
