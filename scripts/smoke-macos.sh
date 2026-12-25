@@ -77,6 +77,11 @@ sleep 2; shot details
 grep -qi "Page count" smoke/details.txt || { echo "no PDF details"; exit 1; }
 keys -e 'key code 53'; sleep 1
 
+# Only for looking at: one file dialog, although both page and menu know ⌘O.
+keys -e 'keystroke "o" using command down' || true
+sleep 3; shot open-dialog; keys -e 'key code 53' || true
+sleep 1
+
 # Dark theme, full screen and back.
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
 sleep 3; shot dark

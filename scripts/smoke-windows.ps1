@@ -103,6 +103,7 @@ Start-Sleep 2; Save-Screen reopened
 try {
   $shell = New-Object -ComObject WScript.Shell
   $null = $shell.AppActivate((Get-App)[0].Id); Start-Sleep 1
+  $shell.SendKeys("^o"); Start-Sleep 3; Save-Screen open-dialog; $shell.SendKeys("{ESC}"); Start-Sleep 1
   $shell.SendKeys("^i"); Start-Sleep 2; Save-Screen details; $shell.SendKeys("{ESC}"); Start-Sleep 1
   # The menu bar takes the keys a moment after F10.
   $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{DOWN}"); Start-Sleep 1; Save-Screen file-menu

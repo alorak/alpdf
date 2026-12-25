@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { showAbout } from "./about.js";
-import { windowsMenuAction } from "./shortcuts.js";
+import { isOpenShortcut, windowsMenuAction } from "./shortcuts.js";
 import "./titlebar.css";
 
 // Desktop counterpart of web/src/platform.js; vite.config.js swaps them.
@@ -74,7 +74,7 @@ function joinTitleBar() {
 }
 
 /** Menu entries that act on the window or the app instead of the page. */
-const NATIVE_ACTIONS = new Set(["close", "quit", "reload", "fullscreen"]);
+const NATIVE_ACTIONS = new Set(["open", "close", "quit", "reload", "fullscreen"]);
 
 let lastRecents = "";
 export function publishRecents(recents) {
@@ -90,9 +90,9 @@ export function connectHost(actions) {
   let queue = Promise.resolve();
   const openPending = () => {
     queue = queue.then(async () => {
-      for (const { id, name, external } of await invoke("take_opened_files")) {
+      for (const { id, name } of await invoke("take_opened_files")) {
         const file = new File([await invoke("read_opened_file", { id })], name, { type: "application/pdf" });
-        await (external ? actions.openExternalPdf(file) : actions.openPdf(file));
+        await actions.openExternalPdf(file); // Never replaces a PDF that is already there.
       }
     }).catch((error) => console.warn("Opening a file from the system failed:", error));
   };
@@ -122,22 +122,21 @@ export function connectHost(actions) {
       await invoke("quit_now");
     },
   };
-  if (isWindows) {
-    // Ahead of the page, so that every shortcut does what its menu entry does.
-    window.addEventListener("keydown", (event) => {
-      const action = windowsMenuAction(event);
-      if (!action) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // A held key must not flip the library or full screen back and forth.
-      if (event.repeat && !action.startsWith("zoom-")) return;
-      if (NATIVE_ACTIONS.has(action)) {
-        invoke("menu_action", { action }).catch((error) => console.warn("Menu shortcut failed:", error));
-      } else {
-        hostActions[action]();
-      }
-    }, true);
-  }
+  // Ahead of the page, so that every shortcut does what its menu entry does.
+  const menuAction = isWindows ? windowsMenuAction : (event) => (isOpenShortcut(event) ? "open" : null);
+  window.addEventListener("keydown", (event) => {
+    const action = menuAction(event);
+    if (!action) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // A held key must not flip the library or full screen back and forth.
+    if (event.repeat && !action.startsWith("zoom-")) return;
+    if (NATIVE_ACTIONS.has(action)) {
+      invoke("menu_action", { action }).catch((error) => console.warn("Menu shortcut failed:", error));
+    } else {
+      hostActions[action]();
+    }
+  }, true);
   // The menu shortcut is ⌘=, which is a different key on Turkish and other
   // layouts. ⌘+ only gets here when the menu did not take it.
   window.addEventListener("keydown", (event) => {

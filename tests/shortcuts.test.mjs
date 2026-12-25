@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { windowsMenuAction } from "../src/shortcuts.js";
+import { isOpenShortcut, windowsMenuAction } from "../src/shortcuts.js";
 
 const press = (key, keyCode, modifiers = "ctrl") => windowsMenuAction({
   key, keyCode,
@@ -14,7 +14,6 @@ test("every shortcut in the menu works on Windows", () => {
   const shortcuts = [...menu.matchAll(/item\(\s*"([\w-]+)",\s*t\("[^"]*"\),\s*Some\("([^"]+)"\)/g)];
   assert.ok(shortcuts.length >= 13, `only ${shortcuts.length} found`);
   for (const [, id, keys] of shortcuts) {
-    if (id === "open") continue; // The page handles it on every system.
     const parts = keys.split("+");
     const key = parts.pop();
     const code = key === "F11" ? 122 : { "=": 187, "-": 189 }[key] ?? key.charCodeAt(0);
@@ -33,6 +32,16 @@ test("letters and digits work on Turkish and French keyboards", () => {
 test("typing and other combinations are left alone", () => {
   for (const [key, code, modifiers] of [
     ["l", 76, ""], ["-", 189, ""], ["L", 76, "shift"], ["l", 76, "ctrl"], ["c", 67, "ctrl"],
-    ["@", 81, "ctrl alt"], ["w", 87, "ctrl alt"], ["w", 87, "meta"], ["F11", 122, "shift"], ["o", 79, "ctrl"],
+    ["@", 81, "ctrl alt"], ["w", 87, "ctrl alt"], ["w", 87, "meta"], ["F11", 122, "shift"],
   ]) assert.equal(press(key, code, modifiers), null, `${modifiers} ${key}`);
+});
+
+test("the open shortcut is Command+O or Control+O alone", () => {
+  const none = { key: "o", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+  assert.ok(isOpenShortcut({ ...none, metaKey: true }));
+  assert.ok(isOpenShortcut({ ...none, ctrlKey: true, key: "O" }));
+  assert.ok(!isOpenShortcut(none));
+  assert.ok(!isOpenShortcut({ ...none, ctrlKey: true, metaKey: true }));
+  assert.ok(!isOpenShortcut({ ...none, ctrlKey: true, altKey: true }));
+  assert.ok(!isOpenShortcut({ ...none, metaKey: true, key: "p" }));
 });
