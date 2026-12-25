@@ -13,6 +13,10 @@
 
 alpdf is the desktop version of the [alorak/pdf](https://github.com/alorak/pdf) web reader. Try it without installing: [alorak.github.io/pdf](https://alorak.github.io/pdf/)
 
+<p align="center">
+  <img src="docs/images/reader-en.png" width="860" alt="A PDF open in alpdf, with thumbnails, a highlighted line and search results">
+</p>
+
 ## Features
 
 - Vertical or horizontal reading, search, table of contents, thumbnails and presentation mode
@@ -32,19 +36,21 @@ Download the package from [Releases](https://github.com/alorak/alpdf/releases).
 | System | Package | Note |
 | --- | --- | --- |
 | **macOS** 14+, Apple Silicon | `.dmg` | If the first launch is blocked: **System Settings → Privacy & Security → Open Anyway** |
-| **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | GNOME needs the AppIndicator extension to show the tray icon |
+| **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | Make the `.AppImage` executable first: `chmod +x alpdf_*.AppImage`. GNOME needs the AppIndicator extension to show the tray icon |
 | **Windows** x86_64 | `-setup.exe` | The package is unsigned, so SmartScreen may show a warning |
 
 On macOS, released versions update themselves after you confirm. On Linux and Windows, install new versions by hand.
 
 ## Usage
 
-A PDF opened from the file manager or with **File → Open PDF** gets its own workspace and never replaces another PDF. Drag and drop and the upload button of a workspace in the side panel use that workspace instead.
+A PDF opened from the file manager or with **File → Open PDF** gets its own workspace and never replaces another PDF. If the app already holds the same PDF, its workspace opens instead of a second copy.
+
+Drag and drop uses the active workspace. The upload button in the side panel uses the workspace of its own row.
 
 > [!WARNING]
 > If that workspace already holds another PDF, the app asks first. If you confirm, that PDF is deleted together with its bookmarks and highlights.
 
-Closing the window leaves the app running in the background.
+Closing the window leaves the app running in the background. To stop it, use **Quit** in the menu of the tray icon or the shortcut below.
 
 | Action | macOS | Linux / Windows |
 | --- | --- | --- |
@@ -56,6 +62,9 @@ Closing the window leaves the app running in the background.
 | Presentation mode | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
 | Zoom in / out | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |
 | Fit page / width | <kbd>⌘0</kbd> / <kbd>⌘1</kbd> | <kbd>Ctrl+0</kbd> / <kbd>Ctrl+1</kbd> |
+| Full screen | <kbd>⌃⌘F</kbd> | <kbd>F11</kbd> |
+| Reload | <kbd>⌘R</kbd> | <kbd>Ctrl+R</kbd> |
+| Close window | <kbd>⌘W</kbd> | <kbd>Ctrl+W</kbd> |
 | Quit | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> |
 
 Move between pages with the arrow keys, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd>. Choose the language and theme in the menu at the top left; the language follows your system at first, or is English if yours is not supported.
@@ -66,7 +75,7 @@ The two archives are separate and do not sync. To move yours, use **Library → 
 
 ## Data and privacy
 
-- The app keeps a copy of every PDF you open. The file on your disk does not change.
+- The app keeps a full copy of every PDF you open. The file on your disk does not change; keeping both takes twice the space.
 - Your PDFs are never sent anywhere. The only network request the app makes by itself is reading the latest version from GitHub, on macOS.
 - PDF passwords are not saved. Backup files are **not encrypted**, so keep them somewhere safe.
 - Deleting the archive folder deletes your data. Make a backup before removing the app.
@@ -81,7 +90,7 @@ The two archives are separate and do not sync. To move yours, use **Library → 
 
 - No OCR, and the contents of a PDF cannot be edited. Highlights and bookmarks are not written into the PDF file.
 - Pages of password-protected PDFs cannot be exported to a new PDF.
-- Up to 20 collections, 20 workspaces per collection, and 100 bookmarks and 100 pages from other PDFs per workspace.
+- Up to 20 collections, 20 workspaces per collection, and per workspace 100 bookmarks and highlights in total and 100 pages from other PDFs.
 
 ## Development
 

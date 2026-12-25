@@ -7,6 +7,7 @@
 | `npm run build` | Çalıştığı sistemin paketlerini üretir (`src-tauri/target/release/bundle/`) |
 | `npm run web:build` | Yalnızca arayüzü `dist/` klasörüne derler |
 | `npm test --prefix web` | Arayüzün birim testleri |
+| `npm test` | Menü kısayollarının testleri |
 | `mkdir -p dist && cargo test --manifest-path src-tauri/Cargo.toml` | Rust testleri |
 | `bash scripts/smoke-linux.sh` | Kurulu Linux paketini sanal ekranda, ayrı bir arşivle dener |
 | `bash scripts/smoke-macos.sh` | `--target aarch64-apple-darwin` ile üretilen paketi gerçek Mac'te dener |
@@ -21,6 +22,7 @@
 | --- | --- |
 | `web/` | alorak/pdf alt modülü. Arayüz değişiklikleri orada yapılır, kod buraya kopyalanmaz. |
 | `src/platform.js` | Arayüz ile Rust arasındaki köprü. `vite.config.js` derlemede web sürümünün aynı adlı modülünün yerine bunu koyar. |
+| `src/shortcuts.js` | Windows'ta sayfa odaktayken menü kısayollarını tanır. Kısayolu değiştirirken `menu.rs` ile birlikte güncelle. |
 | `src/about.js` | Yardım → Hakkında penceresi ve altı dildeki metni |
 | `src-tauri/src/lib.rs` | Pencere, çıkış ve sayfa süreci kapandığında toparlanma |
 | `src-tauri/src/files.rs` | Dosya açma ve kaydetme |
@@ -75,8 +77,8 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 2. Değişiklik `main` dalına girince etiketi gönder:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 CI uygulamayı macOS, Linux ve Windows'ta deneyip paketleri ve macOS için imzalı güncellemeyi GitHub Releases'ta yayımlar. Mac'te açık olan uygulamalar yeni sürümü en geç 12 saat içinde önerir.

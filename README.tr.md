@@ -13,6 +13,10 @@
 
 [alorak/pdf](https://github.com/alorak/pdf) web okuyucusunun masaüstü uygulamasıdır. Kurmadan denemek için: [alorak.github.io/pdf](https://alorak.github.io/pdf/)
 
+<p align="center">
+  <img src="docs/images/reader-tr.png" width="860" alt="alpdf'te açık bir PDF: küçük resimler, vurgulanmış bir satır ve arama sonuçları">
+</p>
+
 ## Özellikler
 
 - Dikey veya yatay okuma, belge içinde arama, içindekiler, küçük resimler ve sunum modu
@@ -32,19 +36,21 @@ Paketi [Releases](https://github.com/alorak/alpdf/releases) sayfasından indir.
 | Sistem | Paket | Not |
 | --- | --- | --- |
 | **macOS** 14+, Apple Silicon | `.dmg` | İlk açılış engellenirse **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** |
-| **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | GNOME'da sistem simgesi için AppIndicator eklentisi gerekir |
+| **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | `.AppImage` dosyasına önce çalıştırma izni ver: `chmod +x alpdf_*.AppImage`. GNOME'da sistem simgesi için AppIndicator eklentisi gerekir |
 | **Windows** x86_64 | `-setup.exe` | Paket imzasız olduğu için SmartScreen uyarı gösterebilir |
 
 macOS'te yayımlanmış sürümler kendini onayınla günceller. Linux ve Windows'ta yeni sürüm elle kurulur.
 
 ## Kullanım
 
-Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açılan PDF kendi workspace'ine gider, başka bir PDF'nin yerini almaz. Sürükle-bırak etkin workspace'i, yan paneldeki yükleme düğmesi ise kendi satırındaki workspace'i kullanır.
+Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açılan PDF kendi workspace'ine gider, başka bir PDF'nin yerini almaz. Aynı PDF uygulamada zaten kayıtlıysa ikinci kopya oluşmaz, bulunduğu workspace açılır.
+
+Sürükle-bırak etkin workspace'i, yan paneldeki yükleme düğmesi ise kendi satırındaki workspace'i kullanır.
 
 > [!WARNING]
 > O workspace'te başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
 
-Pencereyi kapatınca uygulama arka planda çalışmaya devam eder.
+Pencereyi kapatınca uygulama arka planda çalışmaya devam eder. Tamamen kapatmak için sistem simgesinin menüsündeki **Çık** seçeneğini ya da aşağıdaki kısayolu kullan.
 
 | İşlem | macOS | Linux / Windows |
 | --- | --- | --- |
@@ -56,6 +62,9 @@ Pencereyi kapatınca uygulama arka planda çalışmaya devam eder.
 | Sunum modu | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
 | Yakınlaştır / uzaklaştır | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |
 | Sayfayı / genişliği sığdır | <kbd>⌘0</kbd> / <kbd>⌘1</kbd> | <kbd>Ctrl+0</kbd> / <kbd>Ctrl+1</kbd> |
+| Tam ekran | <kbd>⌃⌘F</kbd> | <kbd>F11</kbd> |
+| Yeniden yükle | <kbd>⌘R</kbd> | <kbd>Ctrl+R</kbd> |
+| Pencereyi kapat | <kbd>⌘W</kbd> | <kbd>Ctrl+W</kbd> |
 | Çık | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> |
 
 Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd>Home</kbd> ve <kbd>End</kbd> ile gezilir. Dil ve tema sol üstteki menüden seçilir; dil başlangıçta sistemi izler, desteklenmiyorsa İngilizcedir.
@@ -66,7 +75,7 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 ## Veriler ve gizlilik
 
-- Açılan PDF'nin bir kopyası uygulamada saklanır, diskteki dosya değişmez.
+- Açılan PDF'nin tam bir kopyası uygulamada saklanır, diskteki dosya değişmez. İkisini de tutarsan iki kat yer kaplar.
 - PDF'lerin hiçbir yere gönderilmez. Uygulamanın kendi yaptığı tek ağ isteği, macOS'te GitHub'dan yeni sürüm bilgisini okumaktır.
 - PDF parolaları kaydedilmez. Yedek dosyası ise **şifrelenmez**, güvenli bir yerde sakla.
 - Arşiv klasörü silinirse kayıtlar da silinir. Uygulamayı kaldırmadan önce yedek al.
@@ -81,7 +90,7 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 - OCR yoktur, PDF'nin içeriği düzenlenemez. Vurgular ve yer imleri PDF dosyasına yazılmaz.
 - Parola korumalı PDF'lerin sayfaları yeni bir PDF'ye aktarılamaz.
-- En fazla 20 çanta; çanta başına 20 workspace; workspace başına 100 yer imi ve başka PDF'lerden 100 sayfa.
+- En fazla 20 çanta; çanta başına 20 workspace; workspace başına yer imleri ve vurgular toplam 100, başka PDF'lerden 100 sayfa.
 
 ## Geliştirme
 
