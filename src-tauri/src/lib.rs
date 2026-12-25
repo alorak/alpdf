@@ -2,7 +2,7 @@ mod files;
 mod menu;
 mod tray;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 #[cfg(target_os = "macos")]
@@ -56,13 +56,46 @@ pub(crate) fn request_quit(app: &AppHandle) {
     });
 }
 
+/// Works even when the page itself no longer responds.
+pub(crate) fn reload(app: &AppHandle) {
+    show_window(app);
+    host_action(app, "flush", Value::Null);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(400));
+        if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+            let _ = window.reload();
+        }
+    });
+}
+
+/// Whether to bring the page back after macOS ended its process. A PDF that
+/// crashes the page every time must not turn into an endless reload loop.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn may_recover(crashes: &mut Vec<Instant>, now: Instant) -> bool {
+    crashes.retain(|earlier| now.duration_since(*earlier) < Duration::from_secs(60));
+    crashes.push(now);
+    crashes.len() <= 3
+}
+
 #[tauri::command]
 fn quit_now(app: AppHandle) {
     app.exit(0);
 }
 
 pub fn run() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Under memory pressure macOS ends the page process, which leaves a blank window.
+    #[cfg(target_os = "macos")]
+    let builder = {
+        let crashes = std::sync::Mutex::new(Vec::new());
+        builder.on_web_content_process_terminate(move |webview| {
+            if may_recover(&mut crashes.lock().unwrap(), Instant::now()) {
+                let _ = webview.reload();
+            }
+        })
+    };
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -125,4 +158,21 @@ pub fn run() {
         RunEvent::Reopen { .. } => show_window(_app),
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recovery_stops_after_repeated_crashes_and_resumes_later() {
+        let start = Instant::now();
+        let after = |seconds| start + Duration::from_secs(seconds);
+        let mut crashes = Vec::new();
+        assert!(may_recover(&mut crashes, after(0)));
+        assert!(may_recover(&mut crashes, after(5)));
+        assert!(may_recover(&mut crashes, after(10)));
+        assert!(!may_recover(&mut crashes, after(15)));
+        assert!(may_recover(&mut crashes, after(90)));
+    }
 }

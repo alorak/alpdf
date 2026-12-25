@@ -3,7 +3,17 @@ import { resolve } from "node:path";
 import web from "./web/vite.config.js";
 
 const here = import.meta.dirname;
-const legacyPdfjs = resolve(here, "web/node_modules/pdfjs-dist/legacy/build");
+
+/** Browser wording that would be wrong inside the app. */
+const wording = [
+  ["bu tarayıcıda her workspace için ayrı saklanır. Tarayıcı verilerini silersen kaybolabilirler.",
+    "bu uygulamada her workspace için ayrı saklanır. Uygulamayı kaldırmadan önce yedek al."],
+  ["bu tarayıcıdan silinecek", "bu uygulamadan silinecek"],
+  ["Tahmini tarayıcı kotası aynı origin'deki diğer uygulamaları ve depolama türlerini de içerir.",
+    "macOS'in bu uygulamaya ayırdığı tahmini alan."],
+  ["Tarayıcı depolama kotası", "Depolama kotası"],
+  ["Tarayıcı kotası · tahmini", "Depolama kotası · tahmini"],
+];
 
 /** Swap the browser host module of alorak/pdf for the Tauri one. */
 function desktopPlatform() {
@@ -20,7 +30,10 @@ function desktopPlatform() {
     transformIndexHtml(html) {
       const stripped = html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
       if (stripped === html) throw new Error("web/index.html no longer contains the CSP meta tag.");
-      return stripped;
+      return wording.reduce((text, [from, to]) => {
+        if (!text.includes(from)) this.warn(`Wording not found in web/index.html: ${from}`);
+        return text.replaceAll(from, to);
+      }, stripped);
     },
     generateBundle() {
       if (!replaced) throw new Error("web/src/main.js no longer imports ./platform.js; desktop features would be missing.");
@@ -33,14 +46,6 @@ export default defineConfig(mergeConfig(web, {
   base: "/",
   clearScreen: false,
   plugins: [desktopPlatform()],
-  resolve: {
-    alias: [
-      // The modern PDF.js build needs APIs such as Math.sumPrecise that the
-      // system WebKit of older macOS releases lacks. The legacy build ships them.
-      { find: /^pdfjs-dist$/, replacement: resolve(legacyPdfjs, "pdf.min.mjs") },
-      { find: /^pdfjs-dist\/build\/pdf\.worker\.min\.mjs$/, replacement: resolve(legacyPdfjs, "pdf.worker.min.mjs") },
-    ],
-  },
   server: { host: "127.0.0.1", port: 1420, strictPort: true, fs: { allow: [here] } },
   build: { outDir: resolve(here, "dist"), emptyOutDir: true, target: "safari17" },
 }));
