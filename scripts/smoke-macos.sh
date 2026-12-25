@@ -51,6 +51,9 @@ wait_stored smoke/second.pdf
 stored smoke/first.pdf                  # and did not replace the first one
 sleep 3; shot second
 pgrep -x alpdf >/dev/null
+# Even a forced second copy must not get a window or write to the same archive.
+open -n -a "$app"; sleep 5
+test "$(pgrep -x alpdf | wc -l | tr -d ' ')" = 1 || { echo "a second copy is running"; exit 1; }
 
 # macOS may end the page process at any time; the app has to come back by itself.
 pkill -f com.apple.WebKit.WebContent
@@ -76,6 +79,11 @@ keys -e 'keystroke "i" using command down'
 sleep 2; shot details
 grep -qi "Page count" smoke/details.txt || { echo "no PDF details"; exit 1; }
 keys -e 'key code 53'; sleep 1
+
+# Only for looking at: one file dialog, although both page and menu know ⌘O.
+keys -e 'keystroke "o" using command down' || true
+sleep 3; shot open-dialog; keys -e 'key code 53' || true
+sleep 1
 
 # Dark theme, full screen and back.
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true

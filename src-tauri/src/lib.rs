@@ -112,7 +112,7 @@ fn is_fullscreen(window: WebviewWindow) -> bool {
     window.is_fullscreen().unwrap_or(false)
 }
 
-/// Windows delivers menu shortcuts to the page, which passes them back here.
+/// Some menu shortcuts reach the page first, which passes them back here.
 #[tauri::command]
 fn menu_action(app: AppHandle, action: String) {
     menu::handle(&app, &format!("menu:{action}"));
@@ -137,13 +137,12 @@ pub fn run() {
     };
     // Two processes would write to the same archive, so a second launch only
     // passes its files to the first one. This has to be the first plugin.
-    #[cfg(not(target_os = "macos"))]
+    // macOS reuses the running app by itself, except for another copy of it.
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, folder| {
         show_window(app);
         files::open(
             app,
             files::from_arguments(args.into_iter().skip(1).map(Into::into), folder.as_ref()),
-            true,
         );
     }));
     let app = builder
@@ -196,7 +195,6 @@ pub fn run() {
                     std::env::args_os().skip(1),
                     &std::env::current_dir().unwrap_or_default(),
                 ),
-                true,
             );
             Ok(())
         })
@@ -223,7 +221,7 @@ pub fn run() {
                 .iter()
                 .filter_map(|url| url.to_file_path().ok())
                 .collect();
-            files::open(_app, paths, true);
+            files::open(_app, paths);
         }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show_window(_app),

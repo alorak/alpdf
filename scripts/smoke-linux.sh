@@ -73,6 +73,7 @@ xdotool key F11; sleep 2
 
 # Only for looking at: the window has a fixed place on this screen.
 click() { xdotool mousemove "$1" "$2" click 1; sleep 1; }
+xdotool key ctrl+o; sleep 3; shot open-dialog; wmctrl -l; xdotool key Escape; sleep 1
 xdotool key ctrl+i; sleep 2; shot details; xdotool key Escape; sleep 1
 click 191 49; shot help-menu; xdotool key Down Down Return; sleep 2; shot about; xdotool key Escape; sleep 1
 click 1193 89; shot zoom-menu; xdotool key Escape; sleep 1

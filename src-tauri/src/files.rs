@@ -43,8 +43,6 @@ pub struct OpenedFiles {
 pub struct OpenedFile {
     id: u32,
     name: String,
-    /// From Finder or another file manager: must not replace the PDF of the active workspace.
-    external: bool,
 }
 
 fn is_pdf(path: &Path) -> bool {
@@ -55,7 +53,6 @@ fn is_pdf(path: &Path) -> bool {
 
 /// Files named on the command line. Relative names belong to the folder the
 /// command was run in, which is not the folder of an app that already runs.
-#[cfg(not(target_os = "macos"))]
 pub fn from_arguments(
     arguments: impl Iterator<Item = std::ffi::OsString>,
     folder: &Path,
@@ -63,7 +60,7 @@ pub fn from_arguments(
     arguments.map(|argument| folder.join(argument)).collect()
 }
 
-pub fn open(app: &AppHandle, paths: Vec<PathBuf>, external: bool) {
+pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
     let state = app.state::<OpenedFiles>();
     let mut added = false;
     for path in paths.into_iter().filter(|path| is_pdf(path)) {
@@ -77,7 +74,7 @@ pub fn open(app: &AppHandle, paths: Vec<PathBuf>, external: bool) {
             .waiting
             .lock()
             .unwrap()
-            .push(OpenedFile { id, name, external });
+            .push(OpenedFile { id, name });
         added = true;
     }
     if added {
@@ -97,7 +94,7 @@ pub fn pick(app: &AppHandle) {
     let app = app.clone();
     dialog.pick_file(move |chosen| {
         if let Some(path) = chosen.and_then(|file| file.into_path().ok()) {
-            open(&app, vec![path], false);
+            open(&app, vec![path]);
         }
     });
 }
@@ -275,7 +272,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(target_os = "macos"))]
     fn relative_arguments_belong_to_the_calling_folder() {
         let folder = std::env::temp_dir();
         let absolute = folder.join("b.pdf");

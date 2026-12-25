@@ -39,10 +39,10 @@ macOS'te yayımlanmış sürümler kendini onayınla günceller. Linux ve Window
 
 ## Kullanım
 
-Dosya yöneticisinden açılan PDF kendi workspace'ine gider, başka bir PDF'nin yerini almaz. **PDF Aç** komutu ve sürükle-bırak ise etkin workspace'i kullanır.
+Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açılan PDF kendi workspace'ine gider, başka bir PDF'nin yerini almaz. Sürükle-bırak etkin workspace'i, yan paneldeki yükleme düğmesi ise kendi satırındaki workspace'i kullanır.
 
 > [!WARNING]
-> Etkin workspace'te başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
+> O workspace'te başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
 
 Pencereyi kapatınca uygulama arka planda çalışmaya devam eder.
 

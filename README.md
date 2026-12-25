@@ -39,10 +39,10 @@ On macOS, released versions update themselves after you confirm. On Linux and Wi
 
 ## Usage
 
-A PDF opened from the file manager gets its own workspace and never replaces another PDF. **Open PDF** and drag and drop use the active workspace.
+A PDF opened from the file manager or with **File → Open PDF** gets its own workspace and never replaces another PDF. Drag and drop and the upload button of a workspace in the side panel use that workspace instead.
 
 > [!WARNING]
-> If the active workspace already holds another PDF, the app asks first. If you confirm, that PDF is deleted together with its bookmarks and highlights.
+> If that workspace already holds another PDF, the app asks first. If you confirm, that PDF is deleted together with its bookmarks and highlights.
 
 Closing the window leaves the app running in the background.
 
