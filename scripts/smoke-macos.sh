@@ -3,7 +3,7 @@
 # launch -> file event -> page -> PDF.js -> IndexedDB. The stored bytes must match.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app="$PWD/src-tauri/target/universal-apple-darwin/release/bundle/macos/alpdf.app"
+app="$PWD/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/alpdf.app"
 store="$HOME/Library/WebKit/com.alorak.alpdf"
 mkdir -p smoke
 

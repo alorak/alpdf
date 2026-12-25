@@ -8,11 +8,9 @@ if (!/^\d+\.\d+\.\d+$/.test(version || "") || !url || !signatureFile) {
 }
 const signature = readFileSync(signatureFile, "utf8").trim();
 if (!signature) throw new Error("Empty update signature");
-// One universal archive serves both processor types.
-const platform = { url, signature };
 console.log(JSON.stringify({
   version,
   notes: notesFile ? readFileSync(notesFile, "utf8").trim() : "",
   pub_date: new Date().toISOString(),
-  platforms: { "darwin-aarch64": platform, "darwin-x86_64": platform },
+  platforms: { "darwin-aarch64": { url, signature } },
 }, null, 2));
