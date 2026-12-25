@@ -176,3 +176,7 @@ CI testleri çalıştırır, uygulamayı Apple Silicon ve Intel Mac'lerde açıp
 ## Kullanılan projeler
 
 [Tauri](https://tauri.app) · [PDF.js](https://github.com/mozilla/pdf.js) · [pdf-lib](https://github.com/Hopding/pdf-lib) · [Vite](https://vite.dev)
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Ali Orhun Akkirman
