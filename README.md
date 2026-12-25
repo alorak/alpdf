@@ -5,12 +5,12 @@
 <h1 align="center">alpdf</h1>
 
 <p align="center">
-  macOS için hızlı, sade ve tamamen yerel PDF okuyucu.<br>
-  PDF'lerin, yer imlerin ve vurguların Mac'inden çıkmaz.
+  macOS, Linux ve Windows için hızlı, sade ve tamamen yerel PDF okuyucu.<br>
+  PDF'lerin, yer imlerin ve vurguların bilgisayarından çıkmaz.
 </p>
 
 <p align="center">
-  <a href="https://github.com/alorak/alpdf/actions/workflows/macos.yml"><img src="https://github.com/alorak/alpdf/actions/workflows/macos.yml/badge.svg?branch=main" alt="macOS derleme durumu"></a>
+  <a href="https://github.com/alorak/alpdf/actions/workflows/build.yml"><img src="https://github.com/alorak/alpdf/actions/workflows/build.yml/badge.svg?branch=main" alt="Derleme durumu"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111827" alt="macOS 14 ve üzeri">
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-universal-345ce6" alt="Apple Silicon ve Intel">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
@@ -43,11 +43,23 @@ alpdf, web'de çalışan [alorak/pdf](https://github.com/alorak/pdf) okuyucusunu
 
 ## Kurulum
 
-1. `.dmg` dosyasını indir. Yayımlanmış sürümler [Releases](https://github.com/alorak/alpdf/releases) sayfasında yer alır. Sürüm yoksa [Actions](https://github.com/alorak/alpdf/actions/workflows/macos.yml?query=branch%3Amain+is%3Asuccess) sayfasındaki son başarılı çalıştırmadan `alpdf-dmg-macos-26` paketini al (GitHub girişi gerekir).
+### macOS
+
+1. `.dmg` dosyasını indir. Yayımlanmış sürümler [Releases](https://github.com/alorak/alpdf/releases) sayfasında yer alır. Sürüm yoksa [Actions](https://github.com/alorak/alpdf/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) sayfasındaki son başarılı çalıştırmadan `alpdf-dmg-macos-26` paketini al (GitHub girişi gerekir).
 2. `.dmg` dosyasını aç, `alpdf` uygulamasını **Uygulamalar** klasörüne sürükle.
 3. Uygulama Apple tarafından onaylı (notarized) olmadığı için macOS ilk açılışı engelleyebilir. Bu durumda **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünden **Yine de Aç**'ı seç.
 
-Aynı paket Apple Silicon ve Intel Mac'lerde çalışır. Otomatik güncelleme yoktur; yeni sürüm elle kurulur.
+Aynı paket Apple Silicon ve Intel Mac'lerde çalışır.
+
+### Linux ve Windows
+
+Paketler x86_64 içindir ve aynı sayfalardan alınır (Actions'ta `alpdf-linux` ve `alpdf-windows`).
+
+- **Linux:** `.deb`, `.rpm` veya `.AppImage`. GNOME'da panel simgesi için AppIndicator eklentisi gerekir; simge yoksa uygulamayı yeniden başlatmak gizlenen pencereyi geri getirir.
+- **Windows:** `-setup.exe`. Paket imzasız olduğu için SmartScreen uyarı gösterebilir.
+- Kısayollarda <kbd>⌘</kbd> yerine <kbd>Ctrl</kbd> kullanılır, tam ekran <kbd>F11</kbd>'dir.
+
+Otomatik güncelleme yoktur; yeni sürüm elle kurulur.
 
 ## Kullanım
 
@@ -87,7 +99,7 @@ Web sürümüyle uygulamanın arşivleri ayrıdır ve eşitlenmez. Verileri taş
 ## Veriler ve gizlilik
 
 - Açılan PDF'nin bir kopyası uygulamanın içinde saklanır. Diskteki özgün dosya değişmez.
-- PDF'ler, yer imleri ve vurgular `~/Library/WebKit/com.alorak.alpdf` altında tutulur. Bu klasör silinirse arşiv de silinir; uygulamayı kaldırmadan önce yedek al.
+- PDF'ler, yer imleri ve vurgular macOS'te `~/Library/WebKit/com.alorak.alpdf`, Linux'ta `~/.local/share/com.alorak.alpdf`, Windows'ta `%LOCALAPPDATA%\com.alorak.alpdf` altında tutulur. Bu klasör silinirse arşiv de silinir; uygulamayı kaldırmadan önce yedek al.
 - Uygulama içeriği dış sunuculara bağlanmaz; içerik güvenlik politikası (CSP) buna izin vermez.
 - Yedek dosyası **şifrelenmez**. Hassas belgeler içeriyorsa güvenli bir yerde sakla.
 
@@ -100,7 +112,7 @@ Web sürümüyle uygulamanın arşivleri ayrıdır ve eşitlenmez. Verileri taş
 
 ## Geliştirme
 
-Gerekenler: macOS 14+, Xcode Command Line Tools, Node.js 22+ (CI 24 kullanır) ve kararlı Rust sürümü.
+Gerekenler: Node.js 22+ (CI 24 kullanır), kararlı Rust sürümü ve [Tauri'nin sistem gereksinimleri](https://v2.tauri.app/start/prerequisites/) (macOS'te 14+ ve Xcode Command Line Tools).
 
 ```bash
 git clone https://github.com/alorak/alpdf
@@ -111,11 +123,12 @@ npm run dev      # uygulamayı geliştirme modunda açar
 
 | Komut | İşlem |
 | --- | --- |
-| `npm run build` | Bu Mac'in mimarisi için `.app` ve `.dmg` üretir (`src-tauri/target/release/bundle/`) |
+| `npm run build` | Çalıştığı sistemin paketlerini üretir (`src-tauri/target/release/bundle/`) |
 | `npm run build -- --target universal-apple-darwin` | Apple Silicon + Intel paketi üretir |
 | `npm run web:build` | Yalnızca arayüzü `dist/` klasörüne derler |
 | `npm test --prefix web` | Arayüzün birim testleri |
 | `mkdir -p dist && cargo test --manifest-path src-tauri/Cargo.toml` | Rust testleri |
+| `bash scripts/smoke-linux.sh` | Kurulu Linux paketini sanal ekranda, ayrı bir arşivle dener |
 | `bash scripts/smoke-macos.sh` | Universal paketi gerçek Mac'te açıp dosya açma, saklama ve çökmeden toparlanmayı dener |
 
 Universal paket için önce iki hedefi de ekle: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`
@@ -171,7 +184,7 @@ git tag v0.1.1
 git push origin v0.1.1
 ```
 
-CI testleri çalıştırır, uygulamayı Apple Silicon ve Intel Mac'lerde açıp dener, ardından `.dmg` dosyasını GitHub Releases'a ekler.
+CI testleri çalıştırır, uygulamayı macOS, Linux ve Windows'ta açıp dener, ardından paketleri GitHub Releases'a ekler.
 
 ## Kullanılan projeler
 

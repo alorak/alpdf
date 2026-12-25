@@ -1,6 +1,6 @@
 use serde_json::Value;
 use tauri::{
-    menu::{AboutMetadata, Menu, MenuBuilder, MenuItem, SubmenuBuilder},
+    menu::{AboutMetadata, IsMenuItem, Menu, MenuBuilder, MenuItem, SubmenuBuilder},
     AppHandle, Wry,
 };
 
@@ -23,15 +23,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         MenuItem::with_id(app, format!("menu:{id}"), text, true, keys)
     };
 
+    let about = Some(AboutMetadata {
+        name: Some("alpdf".into()),
+        version: Some(app.package_info().version.to_string()),
+        ..Default::default()
+    });
+
+    #[cfg(target_os = "macos")]
     let application = SubmenuBuilder::new(app, "alpdf")
-        .about_with_text(
-            "alpdf Hakkında",
-            Some(AboutMetadata {
-                name: Some("alpdf".into()),
-                version: Some(app.package_info().version.to_string()),
-                ..Default::default()
-            }),
-        )
+        .about_with_text("alpdf Hakkında", about)
         .separator()
         .hide_with_text("alpdf'i Gizle")
         .hide_others_with_text("Diğerlerini Gizle")
@@ -45,10 +45,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .separator()
         .item(&item("backup", "Tümünü Yedekle…", None)?)
         .separator()
-        .item(&item("close", "Pencereyi Kapat", Some("CmdOrCtrl+W"))?)
-        .build()?;
+        .item(&item("close", "Pencereyi Kapat", Some("CmdOrCtrl+W"))?);
+    #[cfg(not(target_os = "macos"))]
+    let file = file.item(&item("quit", "Çık", Some("CmdOrCtrl+Q"))?);
+    let file = file.build()?;
+    let edit = SubmenuBuilder::new(app, "Düzen");
     // Copy and paste shortcuts only work on macOS while these entries exist.
-    let edit = SubmenuBuilder::new(app, "Düzen")
+    // Elsewhere the page handles them itself.
+    #[cfg(target_os = "macos")]
+    let edit = edit
         .undo_with_text("Geri Al")
         .redo_with_text("Yinele")
         .separator()
@@ -56,7 +61,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .copy_with_text("Kopyala")
         .paste_with_text("Yapıştır")
         .select_all_with_text("Tümünü Seç")
-        .separator()
+        .separator();
+    let edit = edit
         .item(&item("search", "Bul…", Some("CmdOrCtrl+F"))?)
         .build()?;
     let view = SubmenuBuilder::new(app, "Görünüm")
@@ -71,9 +77,13 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             "presentation",
             "Sunum Modu",
             Some("CmdOrCtrl+Shift+P"),
-        )?)
-        .fullscreen_with_text("Tam Ekran")
-        .build()?;
+        )?);
+    #[cfg(target_os = "macos")]
+    let view = view.fullscreen_with_text("Tam Ekran");
+    #[cfg(not(target_os = "macos"))]
+    let view = view.item(&item("fullscreen", "Tam Ekran", Some("F11"))?);
+    let view = view.build()?;
+    #[cfg(target_os = "macos")]
     let window = SubmenuBuilder::new(app, "Pencere")
         .minimize_with_text("Simge Durumuna Küçült")
         .maximize_with_text("Büyüt")
@@ -81,9 +91,16 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("show", "alpdf'i Göster", None)?)
         .build()?;
 
-    MenuBuilder::new(app)
-        .items(&[&application, &file, &edit, &view, &window])
-        .build()
+    #[cfg(not(target_os = "macos"))]
+    let help = SubmenuBuilder::new(app, "Yardım")
+        .about_with_text("alpdf Hakkında", about)
+        .build()?;
+
+    #[cfg(target_os = "macos")]
+    let menus: [&dyn IsMenuItem<Wry>; 5] = [&application, &file, &edit, &view, &window];
+    #[cfg(not(target_os = "macos"))]
+    let menus: [&dyn IsMenuItem<Wry>; 4] = [&file, &edit, &view, &help];
+    MenuBuilder::new(app).items(&menus).build()
 }
 
 pub fn handle(app: &AppHandle, id: &str) {
@@ -96,6 +113,8 @@ pub fn handle(app: &AppHandle, id: &str) {
         "close" => hide_window(app),
         "quit" => request_quit(app),
         "reload" => reload(app),
+        #[cfg(not(target_os = "macos"))]
+        "fullscreen" => crate::toggle_fullscreen(app),
         _ if PAGE_ACTIONS.contains(&action) => {
             show_window(app);
             host_action(app, action, Value::Null);

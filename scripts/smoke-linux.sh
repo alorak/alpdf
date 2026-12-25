@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Starts the installed package on a virtual screen and checks the path a user takes
+# from the file manager: launch -> argument -> page -> PDF.js -> IndexedDB, then a second
+# launch, closing, reopening and quitting. Runs with an archive of its own.
+# Needs: xvfb openbox wmctrl xdotool imagemagick dbus
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ -z "${SMOKE_SESSION:-}" ]; then
+  exec env SMOKE_SESSION=1 xvfb-run -a -s "-screen 0 1360x920x24" dbus-run-session -- bash "$0"
+fi
+
+export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
+scratch=$(mktemp -d)
+XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache"
+store="$XDG_DATA_HOME/com.alorak.alpdf"
+mkdir -p smoke
+trap 'pkill -x alpdf || true; rm -rf "$scratch"' EXIT
+
+node --input-type=module -e '
+  import { createPdfFixture } from "./web/tests/helpers/pdf-fixtures.mjs";
+  import { writeFileSync } from "node:fs";
+  writeFileSync("smoke/first.pdf", createPdfFixture(3, { prefix: "FIRST" }));
+  writeFileSync("smoke/second.pdf", createPdfFixture(5, { prefix: "SECOND" }));
+'
+
+fail() { echo "FAILED: $1"; shot failure; tail -n 20 smoke/app.log; exit 1; }
+shot() { import -window root "smoke/$1.png" || true; }
+windows() { xdotool search --onlyvisible --name '^alpdf$' 2>/dev/null | wc -l; }
+processes() { pgrep -xc alpdf || true; }
+stored() {
+  local want hashes
+  want=$(sha256sum "$1" | cut -d" " -f1)
+  hashes=$(find "$store" -type f -exec sha256sum {} + 2>/dev/null) || true
+  [[ "$hashes" == *"$want"* ]]
+}
+wait_for() {
+  local what=$1; shift
+  for _ in $(seq 1 60); do
+    if "$@"; then echo "ok: $what"; return 0; fi
+    sleep 1
+  done
+  fail "$what"
+}
+window_count_is() { [ "$(windows)" = "$1" ]; }
+process_count_is() { [ "$(processes)" = "$1" ]; }
+
+grep -q '^MimeType=.*application/pdf' /usr/share/applications/alpdf.desktop || fail "PDF association"
+
+openbox >/dev/null 2>&1 &
+sleep 1
+alpdf smoke/first.pdf >smoke/app.log 2>&1 &             # file launches the app
+wait_for "first PDF stored" stored smoke/first.pdf
+sleep 3; shot first
+# A relative name from another folder reaches the running app.
+(cd smoke && timeout 20 alpdf second.pdf) || fail "second launch did not end"
+wait_for "second PDF stored" stored smoke/second.pdf
+stored smoke/first.pdf || fail "first PDF was replaced"
+sleep 3; shot second
+wait_for "one process" process_count_is 1
+wait_for "one window" window_count_is 1
+
+wmctrl -c alpdf
+wait_for "closing hides the window" window_count_is 0
+wait_for "app stays in the background" process_count_is 1
+timeout 20 alpdf || fail "relaunch did not end"
+wait_for "relaunch brings the window back" window_count_is 1
+wait_for "still one process" process_count_is 1
+sleep 2; shot reopened
+
+wmctrl -a alpdf; sleep 1
+xdotool key F11; sleep 2; shot fullscreen
+xdotool key F11; sleep 2
+xdotool key ctrl+q
+wait_for "quit ends the app" process_count_is 0
