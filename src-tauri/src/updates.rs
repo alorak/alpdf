@@ -14,7 +14,11 @@ use tauri_plugin_dialog::{
 };
 use tauri_plugin_updater::UpdaterExt;
 
-use crate::{host_action, show_window, MAIN_WINDOW};
+use crate::{
+    host_action,
+    language::{fill, t},
+    show_window, MAIN_WINDOW,
+};
 
 /// Set while building a release. Builds without the key cannot update themselves.
 const PUBLIC_KEY: Option<&str> = option_env!("ALPDF_UPDATER_PUBKEY");
@@ -55,7 +59,7 @@ pub fn watch(app: &AppHandle) {
     });
 }
 
-/// "Güncellemeleri Denetle…" also reports when there is nothing to do.
+/// "Check for Updates…" also reports when there is nothing to do.
 pub fn check_from_menu(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || check(&app, true));
@@ -73,7 +77,7 @@ fn check(app: &AppHandle, manual: bool) {
         if manual || problem.accepted {
             inform(
                 app,
-                "Güncellenemedi",
+                t("Could not update"),
                 &problem.text,
                 MessageDialogKind::Warning,
             );
@@ -95,11 +99,17 @@ impl std::fmt::Display for Problem {
 
 fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
     let before = |error: tauri_plugin_updater::Error| Problem {
-        text: format!("Yeni sürüm bilgisi alınamadı. İnternet bağlantını denetle.\n\n{error}"),
+        text: format!(
+            "{}\n\n{error}",
+            t("Could not check for a new version. Check your internet connection.")
+        ),
         accepted: false,
     };
     let after = |error: tauri_plugin_updater::Error| Problem {
-        text: format!("Yeni sürüm kurulamadı; şimdiki sürüm çalışmaya devam ediyor.\n\n{error}"),
+        text: format!(
+            "{}\n\n{error}",
+            t("The new version could not be installed; the current one keeps working.")
+        ),
         accepted: true,
     };
     let endpoint = configured(ENDPOINT).unwrap_or(RELEASES);
@@ -111,8 +121,13 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
     let Some(update) = block_on(updater.check()).map_err(before)? else {
         if manual {
             let version = &app.package_info().version;
-            let text = format!("En yeni sürümü kullanıyorsun ({version}).");
-            inform(app, "alpdf güncel", &text, MessageDialogKind::Info);
+            let text = fill("You have the latest version ({0}).", &[version]);
+            inform(
+                app,
+                t("alpdf is up to date"),
+                &text,
+                MessageDialogKind::Info,
+            );
         }
         return Ok(());
     };
@@ -121,7 +136,7 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
         return Ok(());
     }
     if std::env::current_exe().is_ok_and(|path| !is_installed(&path)) {
-        let text = "Yeni sürüm var ama uygulama taşınmadan güncellenemiyor. alpdf'i Applications klasörüne taşıyıp yeniden aç.";
+        let text = t("There is a new version, but alpdf cannot be updated where it is now. Move alpdf to the Applications folder and open it again.");
         return Err(Problem {
             text: text.into(),
             accepted: manual,
@@ -134,10 +149,10 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
         update.body.as_deref(),
     );
     let accepted = message(app, text)
-        .title("Yeni sürüm hazır")
+        .title(t("A new version is ready"))
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "Güncelle ve Yeniden Başlat".into(),
-            "Sonra".into(),
+            t("Update and Restart").into(),
+            t("Later").into(),
         ))
         .blocking_show();
     if !accepted {
@@ -154,7 +169,7 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
             received += chunk as u64;
             let percent = total.map_or(0, |total| 100 * received / total.max(1));
             if percent >= shown {
-                notify(format!("Güncelleme indiriliyor: %{percent}"));
+                notify(fill("Downloading update: {0}%", &[&percent]));
                 shown = percent + 10;
             }
         },
@@ -185,7 +200,7 @@ fn is_installed(executable: &Path) -> bool {
 }
 
 fn question(current: &str, new: &str, notes: Option<&str>) -> String {
-    let mut text = format!("alpdf {new} indirilebilir. Sende {current} var.");
+    let mut text = fill("alpdf {0} is available. You have {1}.", &[&new, &current]);
     let notes = notes.unwrap_or_default().trim();
     if !notes.is_empty() {
         let short: String = notes.chars().take(500).collect();
@@ -241,7 +256,7 @@ mod tests {
     fn long_release_notes_are_shortened() {
         assert_eq!(
             question("0.1.0", "0.2.0", Some(" ")),
-            "alpdf 0.2.0 indirilebilir. Sende 0.1.0 var."
+            "alpdf 0.2.0 is available. You have 0.1.0."
         );
         let long = question("0.1.0", "0.2.0", Some(&"ş".repeat(900)));
         assert!(long.ends_with('…') && long.chars().count() < 560);

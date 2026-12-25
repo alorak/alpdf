@@ -47,6 +47,11 @@ export function publishTheme(choice) {
   invoke("set_theme", { choice }).catch((error) => console.warn("Window theme failed:", error));
 }
 
+/** Menus, tray and native dialogs use the language of the page. */
+export function publishLanguage(language) {
+  invoke("set_language", { language }).catch((error) => console.warn("Menu language failed:", error));
+}
+
 /** The toolbar doubles as the macOS title bar: it moves the window and leaves
  * room for the window buttons, which are hidden in full screen. */
 function joinTitleBar() {

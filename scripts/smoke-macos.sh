@@ -66,7 +66,7 @@ keys -e 'key code 53'; sleep 2
 
 # A protected PDF asks for its password and opens with it.
 open -a "$app" smoke/locked.pdf; sleep 5; shot locked
-grep -qi parola smoke/locked.txt || { echo "no password prompt"; exit 1; }
+grep -qi password smoke/locked.txt || { echo "no password prompt"; exit 1; }
 keys -e 'keystroke "gizli-parola"' -e 'key code 36'; sleep 5; shot unlocked
 grep -q SECRET smoke/unlocked.txt || { echo "protected PDF did not open"; exit 1; }
 keys -e 'keystroke "p" using command down'; sleep 6; shot print-protected

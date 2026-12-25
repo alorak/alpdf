@@ -24,6 +24,7 @@
 | `src-tauri/src/lib.rs` | Pencere, çıkış ve sayfa süreci kapandığında toparlanma |
 | `src-tauri/src/files.rs` | Dosya açma ve kaydetme |
 | `src-tauri/src/menu.rs`, `tray.rs` | Uygulama menüsü ve sistem simgesi |
+| `src-tauri/src/language.rs` | Menü, bildirim ve hata metinlerinin altı dildeki karşılıkları. Dili arayüz belirler. |
 | `src-tauri/src/links.rs` | PDF'deki web adreslerini tarayıcıda açma |
 | `src-tauri/src/print.rs` | macOS yazdırma penceresi. Linux ve Windows arayüzün kendi yazdırmasını kullanır. |
 | `src-tauri/src/updates.rs` | macOS'te uygulama içi güncelleme |
