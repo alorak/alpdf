@@ -16,8 +16,13 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
-    timeout-minutes: 45
+    # The app is universal: launch it on Apple Silicon and on Intel.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +42,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/target
-          key: macos-${{ hashFiles('src-tauri/Cargo.lock') }}
+          key: ${{ matrix.runner }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund --prefix web
       - name: Web unit tests
@@ -57,13 +62,13 @@ jobs:
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
-          name: alpdf-dmg
+          name: alpdf-dmg-${{ matrix.runner }}
           path: out/*.dmg
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoke-screenshots
+          name: smoke-screenshots-${{ matrix.runner }}
           path: smoke/*.png
           if-no-files-found: ignore
 
@@ -76,7 +81,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: alpdf-dmg
+          name: alpdf-dmg-macos-26
           path: out
       - name: Publish the dmg
         env:
