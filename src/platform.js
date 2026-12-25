@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import "./titlebar.css";
 
 // Desktop counterpart of web/src/platform.js; vite.config.js swaps them.
 
@@ -36,8 +37,33 @@ async function printWithPdfKit({ blob, name, password }) {
     .catch((error) => { throw new Error(messageOf(error)); });
 }
 
+const isMac = navigator.userAgent.includes("Mac OS X");
+
 // Other systems print rendered pages through the web view's own print dialog.
-export const printPdf = navigator.userAgent.includes("Mac OS X") ? printWithPdfKit : null;
+export const printPdf = isMac ? printWithPdfKit : null;
+
+/** The window frame and native dialogs follow the theme chosen in the page. */
+export function publishTheme(choice) {
+  invoke("set_theme", { choice }).catch((error) => console.warn("Window theme failed:", error));
+}
+
+/** The toolbar doubles as the macOS title bar: it moves the window and leaves
+ * room for the window buttons, which are hidden in full screen. */
+function joinTitleBar() {
+  document.querySelector(".topbar").dataset.tauriDragRegion = "deep";
+  const update = async () => {
+    const fullscreen = await invoke("is_fullscreen").catch(() => false);
+    document.documentElement.classList.toggle("window-buttons", !fullscreen);
+  };
+  let settled;
+  window.addEventListener("resize", () => {
+    void update();
+    // Leaving full screen is only reported once its animation has ended.
+    clearTimeout(settled);
+    settled = setTimeout(update, 1000);
+  });
+  void update();
+}
 
 let lastRecents = "";
 export function publishRecents(recents) {
@@ -48,6 +74,7 @@ export function publishRecents(recents) {
 }
 
 export function connectHost(actions) {
+  if (isMac) joinTitleBar();
   // One at a time: selecting several files in Finder delivers them together.
   let queue = Promise.resolve();
   const openPending = () => {

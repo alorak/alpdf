@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 #[cfg(target_os = "macos")]
 use tauri::RunEvent;
-use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, Theme, WebviewWindow, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
 pub(crate) const MAIN_WINDOW: &str = "main";
@@ -90,6 +90,27 @@ fn may_recover(crashes: &mut Vec<Instant>, now: Instant) -> bool {
     crashes.len() <= 3
 }
 
+/// Anything but an explicit choice follows the system.
+fn theme_from(choice: &str) -> Option<Theme> {
+    match choice {
+        "light" => Some(Theme::Light),
+        "dark" => Some(Theme::Dark),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+fn set_theme(window: WebviewWindow, choice: String) -> Result<(), String> {
+    window
+        .set_theme(theme_from(&choice))
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn is_fullscreen(window: WebviewWindow) -> bool {
+    window.is_fullscreen().unwrap_or(false)
+}
+
 #[tauri::command]
 fn quit_now(app: AppHandle) {
     app.exit(0);
@@ -148,6 +169,8 @@ pub fn run() {
             links::open_url,
             print::print_pdf,
             updates::restart_now,
+            set_theme,
+            is_fullscreen,
             quit_now
         ])
         .setup(|app| {
