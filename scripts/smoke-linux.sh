@@ -25,6 +25,8 @@ node --input-type=module -e '
 
 fail() { echo "FAILED: $1"; shot failure; tail -n 20 smoke/app.log; exit 1; }
 shot() { import -window root "smoke/$1.png" || true; }
+# Counts dark pixels where a page of second.pdf, with its text at x, has "SECOND PAGE".
+has_text() { [ "$(convert "smoke/$1.png" -crop "170x40+$2+165" +repage -colorspace Gray -threshold 50% -depth 8 gray:- | tr -d '\377' | wc -c)" -gt 50 ]; }
 windows() { xdotool search --onlyvisible --name '^alpdf$' 2>/dev/null | wc -l; }
 processes() { pgrep -xc alpdf || true; }
 stored() {
@@ -77,9 +79,18 @@ xdotool key ctrl+o; sleep 3; shot open-dialog; wmctrl -l; xdotool key Escape; sl
 xdotool key ctrl+i; sleep 2; shot details; xdotool key Escape; sleep 1
 click 191 49; shot help-menu; xdotool key Down Down Return; sleep 2; shot about
 xdotool key Tab Return; sleep 5; shot update-check; xdotool key Escape; sleep 1; xdotool key Escape; sleep 1
+# Both pages of a pair must still show their text after they change place.
+# The pointer leaves the button first: its tooltip would take the next click.
+flow() { click 1242 89; xdotool mousemove 700 600; sleep 1; click 1200 "$1"; xdotool mousemove 700 600; sleep 3; }
+flow 214; shot two-pages
+has_text two-pages 320 || fail "page 1 is blank in the two-page view"
+has_text two-pages 805 || fail "page 2 is blank in the two-page view"
+flow 138; shot one-page
+has_text one-page 563 || fail "page 1 is blank after the two-page view"
 click 1193 89; shot zoom-menu; xdotool key Escape; sleep 1
-click 69 89; click 145 810; shot language-list; xdotool type T; sleep 1; xdotool key Return; sleep 5; shot turkish
-click 69 89; click 335 810; shot theme-list; xdotool type K; sleep 1; xdotool key Return; sleep 1; shot dark-sidebar; xdotool key Escape; sleep 1
+click 69 89; click 145 792; shot language-list; xdotool type T; sleep 1; xdotool key Return; sleep 5; shot turkish
+if cmp -s smoke/language-list.png smoke/turkish.png; then fail "the language list did not respond"; fi
+click 69 89; click 335 792; shot theme-list; xdotool type K; sleep 1; xdotool key Return; sleep 1; shot dark-sidebar; if cmp -s smoke/theme-list.png smoke/dark-sidebar.png; then fail "the theme list did not respond"; fi; xdotool key Escape; sleep 1
 click 59 49; shot dark-file-menu; xdotool key Escape; sleep 1
 xdotool key ctrl+q
 wait_for "quit ends the app" process_count_is 0
