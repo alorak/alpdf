@@ -6,6 +6,9 @@
 /* These two are in the File menu, which every desktop window has. */
 #pdfInfoButton, #printButton { display: none; }
 
+/* The app protects its archive by itself. */
+#libraryPersist { display: none; }
+
 /* Two shades of white in the name; the light theme keeps one colour. */
 :root[data-theme="dark"] .brand-al { color: #fff; }
 :root[data-theme="dark"] .brand-pdf { color: var(--text-2); }

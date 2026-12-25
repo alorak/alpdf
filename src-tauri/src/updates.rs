@@ -12,18 +12,26 @@ use tauri::{async_runtime::block_on, AppHandle, Manager, Url, Wry};
 use tauri_plugin_dialog::{
     DialogExt, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
 };
-use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::{
     host_action,
     language::{fill, t},
-    show_window, MAIN_WINDOW,
+    links, show_window, MAIN_WINDOW,
 };
 
-/// Set while building a release. Builds without the key cannot update themselves.
+/// Set while building a release. Builds without the key do not look for updates.
 const PUBLIC_KEY: Option<&str> = option_env!("ALPDF_UPDATER_PUBKEY");
 const ENDPOINT: Option<&str> = option_env!("ALPDF_UPDATER_ENDPOINT");
 const RELEASES: &str = "https://github.com/alorak/alpdf/releases/latest/download/latest.json";
+const DOWNLOAD_PAGE: &str = "https://github.com/alorak/alpdf/releases/latest";
+
+/// Releases only carry a self-installing archive for the Mac. Elsewhere the
+/// app says that there is a new version and opens the download page.
+const INSTALLS_ITSELF: bool = cfg!(target_os = "macos");
+/// The version in latest.json counts for every system, but the updater refuses
+/// a release that does not list its own; there it is asked for this entry.
+const LISTED_TARGET: &str = "darwin-aarch64";
 
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const CHECK_EVERY: Duration = Duration::from_secs(12 * 60 * 60);
@@ -40,8 +48,7 @@ fn configured(value: Option<&'static str>) -> Option<&'static str> {
 }
 
 pub fn public_key() -> Option<&'static str> {
-    // Releases only carry a self-installing archive for the Mac.
-    configured(PUBLIC_KEY).filter(|_| cfg!(any(target_os = "macos", debug_assertions)))
+    configured(PUBLIC_KEY)
 }
 
 /// Look for a new version shortly after launch and twice a day while running.
@@ -63,6 +70,12 @@ pub fn watch(app: &AppHandle) {
 pub fn check_from_menu(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || check(&app, true));
+}
+
+/// The button in Help → About, which waits for the end of the check.
+#[tauri::command]
+pub async fn check_for_updates(app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || check(&app, true)).await;
 }
 
 /// Blocks its thread while waiting for the network and for answers.
@@ -113,8 +126,11 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
         accepted: true,
     };
     let endpoint = configured(ENDPOINT).unwrap_or(RELEASES);
-    let updater = app
-        .updater_builder()
+    let mut builder = app.updater_builder();
+    if !INSTALLS_ITSELF {
+        builder = builder.target(LISTED_TARGET);
+    }
+    let updater = builder
         .endpoints(vec![Url::parse(endpoint).expect("valid update address")])
         .and_then(|builder| builder.build())
         .map_err(before)?;
@@ -134,6 +150,9 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
     let state = app.state::<Updates>();
     if !manual && state.postponed.lock().unwrap().as_deref() == Some(&update.version) {
         return Ok(());
+    }
+    if !INSTALLS_ITSELF {
+        return offer_download(app, manual, &update);
     }
     if std::env::current_exe().is_ok_and(|path| !is_installed(&path)) {
         let text = t("There is a new version, but alpdf cannot be updated where it is now. Move alpdf to the Applications folder and open it again.");
@@ -178,6 +197,39 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
     .map_err(after)?;
     update.install(bytes).map_err(after)?;
     restart(app);
+    Ok(())
+}
+
+/// A short notice after the automatic check, once per launch; a question when asked for.
+fn offer_download(app: &AppHandle, manual: bool, update: &Update) -> Result<(), Problem> {
+    if !manual {
+        let text = fill(
+            "alpdf {0} is available. You can download it from Help → About.",
+            &[&update.version],
+        );
+        host_action(app, "notify", json!(text));
+        let state = app.state::<Updates>();
+        *state.postponed.lock().unwrap() = Some(update.version.clone());
+        return Ok(());
+    }
+    let text = question(
+        &update.current_version,
+        &update.version,
+        update.body.as_deref(),
+    );
+    let accepted = message(app, text)
+        .title(t("A new version is ready"))
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            t("Download").into(),
+            t("Later").into(),
+        ))
+        .blocking_show();
+    if accepted {
+        links::open_url(app.clone(), DOWNLOAD_PAGE.into()).map_err(|text| Problem {
+            text,
+            accepted: true,
+        })?;
+    }
     Ok(())
 }
 
@@ -236,7 +288,7 @@ mod tests {
         assert_eq!(configured(None), None);
         assert_eq!(configured(Some("")), None);
         assert_eq!(configured(Some(" key\n")), Some("key"));
-        assert!(Url::parse(RELEASES).is_ok());
+        assert!(Url::parse(RELEASES).is_ok() && Url::parse(DOWNLOAD_PAGE).is_ok());
     }
 
     #[test]

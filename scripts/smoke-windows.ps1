@@ -109,7 +109,8 @@ try {
   $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{DOWN}"); Start-Sleep 1; Save-Screen file-menu
   $shell.SendKeys("{ESC}{ESC}"); Start-Sleep 1
   $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{RIGHT}{RIGHT}{RIGHT}{DOWN}"); Start-Sleep 1; Save-Screen help-menu
-  $shell.SendKeys("{DOWN}{ENTER}"); Start-Sleep 2; Save-Screen about; $shell.SendKeys("{ESC}"); Start-Sleep 1
+  $shell.SendKeys("{DOWN}{ENTER}"); Start-Sleep 2; Save-Screen about
+  $shell.SendKeys("{TAB}{ENTER}"); Start-Sleep 5; Save-Screen update-check; $shell.SendKeys("{ESC}"); Start-Sleep 1; $shell.SendKeys("{ESC}"); Start-Sleep 1
   $shell.SendKeys("^+l"); Start-Sleep 2; Save-Screen library
   $shell.SendKeys("^+l"); Start-Sleep 2
   $shell.SendKeys("^{-}"); Start-Sleep 1; $shell.SendKeys("^{-}"); Start-Sleep 2; Save-Screen zoomed-out

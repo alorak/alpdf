@@ -39,7 +39,7 @@ Download the package from [Releases](https://github.com/alorak/alpdf/releases).
 | **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | Make the `.AppImage` executable first: `chmod +x alpdf_*.AppImage`. GNOME needs the AppIndicator extension to show the tray icon |
 | **Windows** x86_64 | `-setup.exe` | The package is unsigned, so SmartScreen may show a warning |
 
-On macOS, released versions update themselves after you confirm. On Linux and Windows, install new versions by hand.
+On macOS, new versions install themselves after you confirm. On Linux and Windows, alpdf tells you when there is a new version and opens its download page. You can also check yourself: **Help → About → Check for updates**.
 
 ## Usage
 
@@ -76,7 +76,7 @@ The two archives are separate and do not sync. To move yours, use **Library → 
 ## Data and privacy
 
 - The app keeps a full copy of every PDF you open. The file on your disk does not change; keeping both takes twice the space.
-- Your PDFs are never sent anywhere. The only network request the app makes by itself is reading the latest version from GitHub, on macOS.
+- Your PDFs are never sent anywhere. The only network request the app makes by itself is reading the latest version number from GitHub.
 - PDF passwords are not saved. Backup files are **not encrypted**, so keep them somewhere safe.
 - Deleting the archive folder deletes your data. Make a backup before removing the app.
 

@@ -21,7 +21,7 @@
 
 - Dikey veya yatay okuma, belge içinde arama, içindekiler, küçük resimler ve sunum modu
 - Yer imleri, metin vurguları ve kaldığın sayfayı hatırlama
-- Her PDF için ayrı **workspace**, bunları gruplamak için **çalışma çantaları**
+- Her PDF için ayrı **çalışma alanı**, bunları gruplamak için **çalışma çantaları**
 - Farklı PDF'lerden sayfa seçip yeni bir PDF oluşturma
 - Koyu tema ve altı dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca
 - Parola korumalı PDF'ler, tıklanabilir bağlantılar ve yazdırma
@@ -39,16 +39,16 @@ Paketi [Releases](https://github.com/alorak/alpdf/releases) sayfasından indir.
 | **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | `.AppImage` dosyasına önce çalıştırma izni ver: `chmod +x alpdf_*.AppImage`. GNOME'da sistem simgesi için AppIndicator eklentisi gerekir |
 | **Windows** x86_64 | `-setup.exe` | Paket imzasız olduğu için SmartScreen uyarı gösterebilir |
 
-macOS'te yayımlanmış sürümler kendini onayınla günceller. Linux ve Windows'ta yeni sürüm elle kurulur.
+macOS'te yeni sürüm, onay verirsen kendiliğinden kurulur. Linux ve Windows'ta alpdf yeni sürümü haber verir ve indirme sayfasını açar. Dilediğinde kendin de bakabilirsin: **Yardım → Hakkında → Güncellemeleri denetle**.
 
 ## Kullanım
 
-Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açılan PDF kendi workspace'ine gider, başka bir PDF'nin yerini almaz. Aynı PDF uygulamada zaten kayıtlıysa ikinci kopya oluşmaz, bulunduğu workspace açılır.
+Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açılan PDF kendi çalışma alanına gider, başka bir PDF'nin yerini almaz. Aynı PDF uygulamada zaten kayıtlıysa ikinci kopya oluşmaz, bulunduğu çalışma alanı açılır.
 
-Sürükle-bırak etkin workspace'i, yan paneldeki yükleme düğmesi ise kendi satırındaki workspace'i kullanır.
+Sürükle-bırak etkin çalışma alanını, yan paneldeki yükleme düğmesi ise kendi satırındaki çalışma alanını kullanır.
 
 > [!WARNING]
-> O workspace'te başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
+> O çalışma alanında başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
 
 Pencereyi kapatınca uygulama arka planda çalışmaya devam eder. Tamamen kapatmak için sistem simgesinin menüsündeki **Çık** seçeneğini ya da aşağıdaki kısayolu kullan.
 
@@ -58,7 +58,7 @@ Pencereyi kapatınca uygulama arka planda çalışmaya devam eder. Tamamen kapat
 | Belgede ara | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
 | Yazdır | <kbd>⌘P</kbd> | <kbd>Ctrl+P</kbd> |
 | PDF bilgileri | <kbd>⌘I</kbd> | <kbd>Ctrl+I</kbd> |
-| Library | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
+| Kitaplık | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
 | Sunum modu | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
 | Yakınlaştır / uzaklaştır | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |
 | Sayfayı / genişliği sığdır | <kbd>⌘0</kbd> / <kbd>⌘1</kbd> | <kbd>Ctrl+0</kbd> / <kbd>Ctrl+1</kbd> |
@@ -71,12 +71,12 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 ### Web sürümünden geçiş
 
-İki arşiv ayrıdır ve eşitlenmez. Web'de **Library → Tümünü yedekle**, uygulamada **Library → Yedeği geri yükle** ile taşıyabilirsin. Geri yükleme birleştirme yapmaz, uygulamadaki bütün kayıtların yerine geçer.
+İki arşiv ayrıdır ve eşitlenmez. Web'de **Kitaplık → Tümünü yedekle**, uygulamada **Kitaplık → Yedeği geri yükle** ile taşıyabilirsin. Geri yükleme birleştirme yapmaz, uygulamadaki bütün kayıtların yerine geçer.
 
 ## Veriler ve gizlilik
 
 - Açılan PDF'nin tam bir kopyası uygulamada saklanır, diskteki dosya değişmez. İkisini de tutarsan iki kat yer kaplar.
-- PDF'lerin hiçbir yere gönderilmez. Uygulamanın kendi yaptığı tek ağ isteği, macOS'te GitHub'dan yeni sürüm bilgisini okumaktır.
+- PDF'lerin hiçbir yere gönderilmez. Uygulamanın kendi yaptığı tek ağ isteği, GitHub'dan en yeni sürüm numarasını okumaktır.
 - PDF parolaları kaydedilmez. Yedek dosyası ise **şifrelenmez**, güvenli bir yerde sakla.
 - Arşiv klasörü silinirse kayıtlar da silinir. Uygulamayı kaldırmadan önce yedek al.
 
@@ -90,7 +90,7 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 - OCR yoktur, PDF'nin içeriği düzenlenemez. Vurgular ve yer imleri PDF dosyasına yazılmaz.
 - Parola korumalı PDF'lerin sayfaları yeni bir PDF'ye aktarılamaz.
-- En fazla 20 çanta; çanta başına 20 workspace; workspace başına yer imleri ve vurgular toplam 100, başka PDF'lerden 100 sayfa.
+- En fazla 20 çanta; çanta başına 20 çalışma alanı; çalışma alanı başına yer imleri ve vurgular toplam 100, başka PDF'lerden 100 sayfa.
 
 ## Geliştirme
 

@@ -8,13 +8,9 @@ const here = import.meta.dirname;
 const wording = [
   ['<span class="brand-title">pdf<', '<span class="brand-title"><span class="brand-al">al</span><span class="brand-pdf">pdf</span><'],
   ['<h2><span>pdf</span>', '<h2><span>alpdf</span>'],
-  ["bu tarayıcıda her workspace için ayrı saklanır. Tarayıcı verilerini silersen kaybolabilirler.",
-    "bu uygulamada her workspace için ayrı saklanır. Uygulamayı kaldırmadan önce yedek al."],
+  ["bu tarayıcıda her çalışma alanı için ayrı saklanır. Tarayıcı verilerini silersen kaybolabilirler.",
+    "bu uygulamada her çalışma alanı için ayrı saklanır. Uygulamayı kaldırmadan önce yedek al."],
   ["bu tarayıcıdan silinecek", "bu uygulamadan silinecek"],
-  ["Tahmini tarayıcı kotası aynı origin'deki diğer uygulamaları ve depolama türlerini de içerir.",
-    "İşletim sisteminin bu uygulamaya ayırdığı tahmini alan."],
-  ["Tarayıcı depolama kotası", "Depolama kotası"],
-  ["Tarayıcı kotası · tahmini", "Depolama kotası · tahmini"],
 ];
 
 /** Swap the browser host module of alorak/pdf for the Tauri one. */

@@ -139,6 +139,9 @@ jobs:
           mkdir -p dist
           cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build deb, rpm and AppImage
+        env:
+          # Turns on the notice about new versions.
+          ALPDF_UPDATER_PUBKEY: ${{ vars.ALPDF_UPDATER_PUBKEY }}
         run: npm run build
       - name: Install the deb, launch it and open PDFs
         run: |
@@ -192,6 +195,9 @@ jobs:
           mkdir -p dist
           cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build setup
+        env:
+          # Turns on the notice about new versions.
+          ALPDF_UPDATER_PUBKEY: ${{ vars.ALPDF_UPDATER_PUBKEY }}
         run: npm run build
       - name: Install, launch and open PDFs
         shell: pwsh
