@@ -17,7 +17,11 @@ use tauri::{
 };
 use tauri_plugin_dialog::DialogExt;
 
-use crate::{host_action, show_window};
+use crate::{
+    host_action,
+    language::{fill, t},
+    show_window,
+};
 
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -82,7 +86,7 @@ pub fn open(app: &AppHandle, paths: Vec<PathBuf>, external: bool) {
     }
 }
 
-/// "PDF Aç…" from the menu. The page cannot open its own file picker without a
+/// "Open PDF…" from the menu. The page cannot open its own file picker without a
 /// click inside the page, so the panel is native.
 pub fn pick(app: &AppHandle) {
     show_window(app);
@@ -110,10 +114,10 @@ pub fn read_opened_file(state: State<'_, OpenedFiles>, id: u32) -> Result<Respon
         .lock()
         .unwrap()
         .remove(&id)
-        .ok_or("Dosya artık kullanılamıyor.")?;
+        .ok_or(t("The file is no longer available."))?;
     fs::read(&path)
         .map(Response::new)
-        .map_err(|error| format!("Dosya okunamadı: {error}"))
+        .map_err(|error| fill("The file could not be read: {0}", &[&error]))
 }
 
 // ---- Saving --------------------------------------------------------------
@@ -193,12 +197,14 @@ pub fn save_write(request: Request<'_>, state: State<'_, Saves>) -> Result<(), S
         .get("save-id")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.parse().ok())
-        .ok_or("Geçersiz kayıt isteği.")?;
+        .ok_or(t("Invalid save request."))?;
     let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("Geçersiz kayıt verisi.".into());
+        return Err(t("Invalid data to save.").into());
     };
     let mut saves = state.0.lock().unwrap();
-    let save = saves.get_mut(&id).ok_or("Kayıt bulunamadı.")?;
+    let save = saves
+        .get_mut(&id)
+        .ok_or(t("The file being saved was not found."))?;
     save.file
         .write_all(bytes)
         .map_err(|error| error.to_string())?;
@@ -213,7 +219,7 @@ pub fn save_finish(state: State<'_, Saves>, id: u32, size: u64) -> Result<(), St
         .lock()
         .unwrap()
         .remove(&id)
-        .ok_or("Kayıt bulunamadı.")?;
+        .ok_or(t("The file being saved was not found."))?;
     let result = finish(&save, size);
     if save.staged.exists() {
         let _ = fs::remove_file(&save.staged);
@@ -223,13 +229,13 @@ pub fn save_finish(state: State<'_, Saves>, id: u32, size: u64) -> Result<(), St
 
 fn finish(save: &Save, size: u64) -> Result<(), String> {
     if save.written != size {
-        return Err("Dosya eksik yazıldı; kayıt iptal edildi.".into());
+        return Err(t("The file was written incompletely; saving was cancelled.").into());
     }
     save.file.sync_all().map_err(|error| error.to_string())?;
     // A rename is not possible onto another disk or a network folder.
     fs::rename(&save.staged, &save.target)
         .or_else(|_| fs::copy(&save.staged, &save.target).map(|_| ()))
-        .map_err(|error| format!("Dosya yazılamadı: {error}"))
+        .map_err(|error| fill("The file could not be written: {0}", &[&error]))
 }
 
 #[tauri::command(async)]

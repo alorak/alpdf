@@ -9,7 +9,7 @@ use tauri::{
     AppHandle, Manager, State, Wry,
 };
 
-use crate::{files, host_action, request_quit, show_window};
+use crate::{files, host_action, language::t, request_quit, show_window};
 
 const TRAY_ID: &str = "main";
 const LIMIT: usize = 5;
@@ -54,12 +54,12 @@ fn label(text: &str, max: usize) -> String {
 }
 
 fn bookmark_label(bookmark: &RecentBookmark) -> String {
+    let page = format!("{} {}", t("Page"), bookmark.page);
     if bookmark.text.trim().is_empty() {
-        format!("Sayfa {} · {}", bookmark.page, label(&bookmark.title, 44))
+        format!("{page} · {}", label(&bookmark.title, 44))
     } else {
         format!(
-            "Sayfa {} · “{}” · {}",
-            bookmark.page,
+            "{page} · “{}” · {}",
             label(&bookmark.text, 32),
             label(&bookmark.title, 24)
         )
@@ -68,7 +68,7 @@ fn bookmark_label(bookmark: &RecentBookmark) -> String {
 
 fn build_menu(app: &AppHandle, recents: &Recents) -> tauri::Result<Menu<Wry>> {
     let heading = |text: &str| MenuItem::new(app, text, false, None::<&str>);
-    let mut menu = MenuBuilder::new(app).item(&heading("Son Açılan PDF'ler")?);
+    let mut menu = MenuBuilder::new(app).item(&heading(t("Recently Opened PDFs"))?);
     for (index, pdf) in recents.pdfs.iter().take(LIMIT).enumerate() {
         menu = menu.text(
             format!("tray:pdf:{index}"),
@@ -76,20 +76,20 @@ fn build_menu(app: &AppHandle, recents: &Recents) -> tauri::Result<Menu<Wry>> {
         );
     }
     if recents.pdfs.is_empty() {
-        menu = menu.item(&heading("Henüz PDF açılmadı")?);
+        menu = menu.item(&heading(t("No PDF opened yet"))?);
     }
-    menu = menu.separator().item(&heading("Son Yer İmleri")?);
+    menu = menu.separator().item(&heading(t("Recent Bookmarks"))?);
     for (index, bookmark) in recents.bookmarks.iter().take(LIMIT).enumerate() {
         menu = menu.text(format!("tray:bookmark:{index}"), bookmark_label(bookmark));
     }
     if recents.bookmarks.is_empty() {
-        menu = menu.item(&heading("Henüz yer imi yok")?);
+        menu = menu.item(&heading(t("No bookmarks yet"))?);
     }
     menu.separator()
-        .text("tray:open", "PDF Aç…")
-        .text("tray:show", "alpdf'i Göster")
+        .text("tray:open", t("Open PDF…"))
+        .text("tray:show", t("Show alpdf"))
         .separator()
-        .text("tray:quit", "Çık")
+        .text("tray:quit", t("Quit"))
         .build()
 }
 
@@ -113,13 +113,18 @@ pub fn set_recents(
     state: State<'_, TrayRecents>,
     recents: Recents,
 ) -> Result<(), String> {
-    let menu = build_menu(&app, &recents).map_err(|error| error.to_string())?;
     *state.0.lock().unwrap() = recents;
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        tray.set_menu(Some(menu))
-            .map_err(|error| error.to_string())?;
+    refresh(&app).map_err(|error| error.to_string())
+}
+
+/// Shows the current entries in the current language.
+pub fn refresh(app: &AppHandle) -> tauri::Result<()> {
+    let recents = app.state::<TrayRecents>().0.lock().unwrap().clone();
+    let menu = build_menu(app, &recents)?;
+    match app.tray_by_id(TRAY_ID) {
+        Some(tray) => tray.set_menu(Some(menu)),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 pub fn handle(app: &AppHandle, id: &str) -> bool {
@@ -165,11 +170,11 @@ mod tests {
             "workspaceId": 3, "documentName": "a.pdf", "page": 12, "title": "a.pdf", "text": ""
         }))
         .unwrap();
-        assert_eq!(bookmark_label(&bookmark), "Sayfa 12 · a.pdf");
+        assert_eq!(bookmark_label(&bookmark), "Page 12 · a.pdf");
         bookmark.text = "vekil model".into();
         assert_eq!(
             bookmark_label(&bookmark),
-            "Sayfa 12 · “vekil model” · a.pdf"
+            "Page 12 · “vekil model” · a.pdf"
         );
     }
 }

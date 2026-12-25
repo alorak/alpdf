@@ -4,6 +4,8 @@ use tauri::{
     WebviewWindow,
 };
 
+use crate::language::t;
+
 /// Print a PDF with the macOS print panel. PDFKit prints the original vector
 /// content, so the result does not depend on how the page was drawn on screen.
 #[tauri::command(async)]
@@ -16,7 +18,7 @@ pub fn print_pdf(request: Request<'_>, window: WebviewWindow) -> Result<(), Stri
             .map(|value| percent_decode_str(value).decode_utf8_lossy().into_owned())
     };
     let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("Geçersiz yazdırma verisi.".into());
+        return Err(t("Invalid print data.").into());
     };
     let job = Job {
         bytes: bytes.clone(),
@@ -42,7 +44,7 @@ struct Job {
 #[cfg(not(target_os = "macos"))]
 fn show(_window: &WebviewWindow, job: Job) -> Result<(), String> {
     let _ = (job.bytes, job.name, job.password);
-    Err("Yazdırma yalnızca macOS'te destekleniyor.".into())
+    Err(t("Printing is only supported on macOS.").into())
 }
 
 #[cfg(target_os = "macos")]
