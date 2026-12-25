@@ -94,9 +94,13 @@ fn build_menu(app: &AppHandle, recents: &Recents) -> tauri::Result<Menu<Wry>> {
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    TrayIconBuilder::with_id(TRAY_ID)
-        .icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?)
-        .tooltip("alpdf")
+    let tray = TrayIconBuilder::with_id(TRAY_ID);
+    #[cfg(target_os = "macos")]
+    let tray = tray.icon_templated(Image::from_bytes(include_bytes!("../icons/tray.png"))?);
+    // Only macOS recolors a black icon, which would vanish on a dark panel.
+    #[cfg(not(target_os = "macos"))]
+    let tray = tray.icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?);
+    tray.tooltip("alpdf")
         .menu(&build_menu(app, &Recents::default())?)
         .show_menu_on_left_click(true)
         .build(app)?;

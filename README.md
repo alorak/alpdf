@@ -5,12 +5,12 @@
 <h1 align="center">alpdf</h1>
 
 <p align="center">
-  macOS için hızlı, sade ve tamamen yerel PDF okuyucu.<br>
-  PDF'lerin, yer imlerin ve vurguların Mac'inden çıkmaz.
+  macOS, Linux ve Windows için hızlı, sade ve tamamen yerel PDF okuyucu.<br>
+  PDF'lerin, yer imlerin ve vurguların bilgisayarından çıkmaz.
 </p>
 
 <p align="center">
-  <a href="https://github.com/alorak/alpdf/actions/workflows/macos.yml"><img src="https://github.com/alorak/alpdf/actions/workflows/macos.yml/badge.svg?branch=main" alt="macOS derleme durumu"></a>
+  <a href="https://github.com/alorak/alpdf/actions/workflows/build.yml"><img src="https://github.com/alorak/alpdf/actions/workflows/build.yml/badge.svg?branch=main" alt="Derleme durumu"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-111827" alt="macOS 14 ve üzeri">
   <img src="https://img.shields.io/badge/Apple%20Silicon-M1%2B-345ce6" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
@@ -28,7 +28,7 @@ alpdf, web'de çalışan [alorak/pdf](https://github.com/alorak/pdf) okuyucusunu
 - Tam ekran sunum modu
 - PDF içindeki bağlantılar: web adresleri tarayıcıda, belge içi olanlar doğru sayfada açılır
 - Parola korumalı PDF'ler; parola kaydedilmez, uygulama kapanınca unutulur
-- macOS yazdırma penceresiyle PDF'nin aslını yazdırma
+- Yazdırma; macOS'te sistemin yazdırma penceresiyle PDF'nin aslı basılır
 - Her PDF'de kaldığın sayfayı hatırlama
 
 **Düzenleme ve arşiv**
@@ -47,11 +47,23 @@ alpdf, web'de çalışan [alorak/pdf](https://github.com/alorak/pdf) okuyucusunu
 
 ## Kurulum
 
-1. `.dmg` dosyasını indir. Yayımlanmış sürümler [Releases](https://github.com/alorak/alpdf/releases) sayfasında yer alır. Sürüm yoksa [Actions](https://github.com/alorak/alpdf/actions/workflows/macos.yml?query=branch%3Amain+is%3Asuccess) sayfasındaki son başarılı çalıştırmadan `alpdf-dmg` paketini al (GitHub girişi gerekir).
+### macOS
+
+1. `.dmg` dosyasını indir. Yayımlanmış sürümler [Releases](https://github.com/alorak/alpdf/releases) sayfasında yer alır. Sürüm yoksa [Actions](https://github.com/alorak/alpdf/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) sayfasındaki son başarılı çalıştırmadan `alpdf-dmg` paketini al (GitHub girişi gerekir).
 2. `.dmg` dosyasını aç, `alpdf` uygulamasını **Uygulamalar** klasörüne sürükle.
 3. Uygulama Apple tarafından onaylı (notarized) olmadığı için macOS ilk açılışı engelleyebilir. Bu durumda **Sistem Ayarları → Gizlilik ve Güvenlik** bölümünden **Yine de Aç**'ı seç.
 
 Paket Apple Silicon (M1 ve sonrası) içindir. Yayımlanmış sürümler yeni sürümü kendisi denetler ve onayınla kurar; **alpdf → Güncellemeleri Denetle…** ile elle de bakabilirsin.
+
+### Linux ve Windows
+
+Paketler x86_64 içindir ve aynı sayfalardan alınır (Actions'ta `alpdf-linux` ve `alpdf-windows`).
+
+- **Linux:** `.deb`, `.rpm` veya `.AppImage`. GNOME'da panel simgesi için AppIndicator eklentisi gerekir; simge yoksa uygulamayı yeniden başlatmak gizlenen pencereyi geri getirir.
+- **Windows:** `-setup.exe`. Paket imzasız olduğu için SmartScreen uyarı gösterebilir.
+- Kısayollarda <kbd>⌘</kbd> yerine <kbd>Ctrl</kbd> kullanılır, tam ekran <kbd>F11</kbd>'dir.
+
+Linux ve Windows'ta otomatik güncelleme yoktur; yeni sürüm elle kurulur.
 
 ## Kullanım
 
@@ -92,8 +104,8 @@ Web sürümüyle uygulamanın arşivleri ayrıdır ve eşitlenmez. Verileri taş
 ## Veriler ve gizlilik
 
 - Açılan PDF'nin bir kopyası uygulamanın içinde saklanır. Diskteki özgün dosya değişmez.
-- PDF'ler, yer imleri ve vurgular `~/Library/WebKit/com.alorak.alpdf` altında tutulur. Bu klasör silinirse arşiv de silinir; uygulamayı kaldırmadan önce yedek al.
-- Arayüz dış sunuculara bağlanmaz; içerik güvenlik politikası (CSP) buna izin vermez. Tek ağ isteği güncelleme denetimidir: GitHub'dan sürüm bilgisi okunur, PDF'lerin veya kullanımın hakkında bilgi gönderilmez.
+- PDF'ler, yer imleri ve vurgular macOS'te `~/Library/WebKit/com.alorak.alpdf`, Linux'ta `~/.local/share/com.alorak.alpdf`, Windows'ta `%LOCALAPPDATA%\com.alorak.alpdf` altında tutulur. Bu klasör silinirse arşiv de silinir; uygulamayı kaldırmadan önce yedek al.
+- Arayüz dış sunuculara bağlanmaz; içerik güvenlik politikası (CSP) buna izin vermez. Tek ağ isteği macOS'teki güncelleme denetimidir: GitHub'dan sürüm bilgisi okunur, PDF'lerin veya kullanımın hakkında bilgi gönderilmez.
 - Yedek dosyası **şifrelenmez**. Hassas belgeler içeriyorsa güvenli bir yerde sakla.
 
 ## Sınırlar
@@ -105,7 +117,7 @@ Web sürümüyle uygulamanın arşivleri ayrıdır ve eşitlenmez. Verileri taş
 
 ## Geliştirme
 
-Gerekenler: macOS 14+, Xcode Command Line Tools, Node.js 22+ (CI 24 kullanır) ve kararlı Rust sürümü.
+Gerekenler: Node.js 22+ (CI 24 kullanır), kararlı Rust sürümü ve [Tauri'nin sistem gereksinimleri](https://v2.tauri.app/start/prerequisites/) (macOS'te 14+ ve Xcode Command Line Tools).
 
 ```bash
 git clone https://github.com/alorak/alpdf
@@ -116,10 +128,11 @@ npm run dev      # uygulamayı geliştirme modunda açar
 
 | Komut | İşlem |
 | --- | --- |
-| `npm run build` | Bu Mac'in mimarisi için `.app` ve `.dmg` üretir (`src-tauri/target/release/bundle/`) |
+| `npm run build` | Çalıştığı sistemin paketlerini üretir (`src-tauri/target/release/bundle/`) |
 | `npm run web:build` | Yalnızca arayüzü `dist/` klasörüne derler |
 | `npm test --prefix web` | Arayüzün birim testleri |
 | `mkdir -p dist && cargo test --manifest-path src-tauri/Cargo.toml` | Rust testleri |
+| `bash scripts/smoke-linux.sh` | Kurulu Linux paketini sanal ekranda, ayrı bir arşivle dener |
 | `bash scripts/smoke-macos.sh` | `--target aarch64-apple-darwin` ile üretilen paketi gerçek Mac'te açıp dosya açma, yazdırma, parola ve çökmeden toparlanmayı dener |
 | `scripts/update-macos.sh` | Eski bir sürümün kendini güncellemesini dener; kurulu uygulamayı ve arşivi sildiği için yalnızca CI'da çalışır |
 
@@ -166,7 +179,7 @@ git add web
 
 ### İstediğin zaman `.dmg` üretme
 
-GitHub'da **Actions → macOS app → Run workflow**. Varsayılan seçim testleri atlar ve yalnızca `.dmg` üretir; bitince sayfanın altındaki **Artifacts** bölümünden indirilir. Apple Silicon makineleri doluysa `macos-15-intel` seç, üretilen paket yine Apple Silicon içindir. Bu paketler kullanıcılara güncelleme olarak gitmez.
+GitHub'da **Actions → Desktop app → Run workflow**. Varsayılan seçim testleri atlar ve yalnızca `.dmg` üretir; bitince sayfanın altındaki **Artifacts** bölümünden indirilir. Apple Silicon makineleri doluysa `macos-15-intel` seç, üretilen paket yine Apple Silicon içindir. Bu paketler kullanıcılara güncelleme olarak gitmez.
 
 ### Güncelleme anahtarı (bir kez)
 
@@ -192,7 +205,7 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-CI testleri çalıştırır, uygulamayı gerçek Mac'te açıp dener, ardından `.dmg` dosyasını ve imzalı güncellemeyi GitHub Releases'ta yayımlar. Kurulu uygulamalar yeni sürümü en geç 12 saat içinde önerir.
+CI testleri çalıştırır, uygulamayı macOS, Linux ve Windows'ta açıp dener, ardından paketleri ve macOS için imzalı güncellemeyi GitHub Releases'ta yayımlar. Mac'te kurulu uygulamalar yeni sürümü en geç 12 saat içinde önerir.
 
 ## Kullanılan projeler
 

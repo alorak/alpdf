@@ -10,7 +10,7 @@ const wording = [
     "bu uygulamada her workspace için ayrı saklanır. Uygulamayı kaldırmadan önce yedek al."],
   ["bu tarayıcıdan silinecek", "bu uygulamadan silinecek"],
   ["Tahmini tarayıcı kotası aynı origin'deki diğer uygulamaları ve depolama türlerini de içerir.",
-    "macOS'in bu uygulamaya ayırdığı tahmini alan."],
+    "İşletim sisteminin bu uygulamaya ayırdığı tahmini alan."],
   ["Tarayıcı depolama kotası", "Depolama kotası"],
   ["Tarayıcı kotası · tahmini", "Depolama kotası · tahmini"],
 ];
