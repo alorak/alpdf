@@ -4,7 +4,7 @@ use tauri::{
     AppHandle, Wry,
 };
 
-use crate::{files, hide_window, host_action, reload, request_quit, show_window};
+use crate::{files, hide_window, host_action, reload, request_quit, show_window, updates};
 
 /// Entries that only trigger the matching action inside the page.
 const PAGE_ACTIONS: &[&str] = &[
@@ -16,6 +16,7 @@ const PAGE_ACTIONS: &[&str] = &[
     "fit-page",
     "fit-width",
     "presentation",
+    "print",
 ];
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
@@ -23,15 +24,18 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         MenuItem::with_id(app, format!("menu:{id}"), text, true, keys)
     };
 
-    let application = SubmenuBuilder::new(app, "alpdf")
-        .about_with_text(
-            "alpdf Hakkında",
-            Some(AboutMetadata {
-                name: Some("alpdf".into()),
-                version: Some(app.package_info().version.to_string()),
-                ..Default::default()
-            }),
-        )
+    let mut application = SubmenuBuilder::new(app, "alpdf").about_with_text(
+        "alpdf Hakkında",
+        Some(AboutMetadata {
+            name: Some("alpdf".into()),
+            version: Some(app.package_info().version.to_string()),
+            ..Default::default()
+        }),
+    );
+    if updates::public_key().is_some() {
+        application = application.item(&item("update", "Güncellemeleri Denetle…", None)?);
+    }
+    let application = application
         .separator()
         .hide_with_text("alpdf'i Gizle")
         .hide_others_with_text("Diğerlerini Gizle")
@@ -43,6 +47,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("open", "PDF Aç…", Some("CmdOrCtrl+O"))?)
         .item(&item("library", "Library", Some("CmdOrCtrl+Shift+L"))?)
         .separator()
+        .item(&item("print", "Yazdır…", Some("CmdOrCtrl+P"))?)
         .item(&item("backup", "Tümünü Yedekle…", None)?)
         .separator()
         .item(&item("close", "Pencereyi Kapat", Some("CmdOrCtrl+W"))?)
@@ -96,6 +101,7 @@ pub fn handle(app: &AppHandle, id: &str) {
         "close" => hide_window(app),
         "quit" => request_quit(app),
         "reload" => reload(app),
+        "update" => updates::check_from_menu(app),
         _ if PAGE_ACTIONS.contains(&action) => {
             show_window(app);
             host_action(app, action, Value::Null);

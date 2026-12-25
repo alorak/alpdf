@@ -23,6 +23,19 @@ export async function saveFile(blob, fileName) {
   }
 }
 
+/** Web links leave the app: they open in the default browser. */
+export async function openExternalUrl(url) {
+  await invoke("open_url", { url });
+}
+
+/** The macOS print panel, with the untouched PDF. */
+export async function printPdf({ blob, name, password }) {
+  const headers = { "print-name": encodeURIComponent(name) };
+  if (password !== null) headers["print-password"] = encodeURIComponent(password);
+  await invoke("print_pdf", await blob.arrayBuffer(), { headers })
+    .catch((error) => { throw new Error(messageOf(error)); });
+}
+
 let lastRecents = "";
 export function publishRecents(recents) {
   const next = JSON.stringify(recents);
@@ -54,7 +67,13 @@ export function connectHost(actions) {
     "fit-width": actions.fitWidth,
     "presentation": actions.presentation,
     "backup": actions.backup,
+    "print": actions.print,
+    "notify": actions.notify,
     "flush": () => actions.flush().catch((error) => console.warn("Save before reload failed:", error)),
+    "restart": async () => {
+      try { await actions.flush(); } catch (error) { console.warn("Final save failed:", error); }
+      await invoke("restart_now");
+    },
     "quit": async () => {
       try { await actions.flush(); } catch (error) { console.warn("Final save failed:", error); }
       await invoke("quit_now");

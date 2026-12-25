@@ -52,19 +52,40 @@ jobs:
           mkdir -p dist
           cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build app and dmg
-        run: npm run build -- --target universal-apple-darwin
+        env:
+          # Public half of the update key; without it the app has no update check.
+          ALPDF_UPDATER_PUBKEY: ${{ vars.ALPDF_UPDATER_PUBKEY }}
+          # The private half exists only while a version tag is built.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          options=(--target universal-apple-darwin)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version=$(node -p 'require("./package.json").version')
+            [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+            if [[ -n "$ALPDF_UPDATER_PUBKEY" ]]; then
+              [[ -n "$TAURI_SIGNING_PRIVATE_KEY" ]] || { echo "The TAURI_SIGNING_PRIVATE_KEY secret is missing"; exit 1; }
+              options+=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
+            else
+              echo "::warning::ALPDF_UPDATER_PUBKEY is not set; this release cannot update itself."
+            fi
+          fi
+          npm run build -- "${options[@]}"
       - name: Launch the app and open a PDF the way Finder does
         run: bash scripts/smoke-macos.sh
       - name: Collect dmg
         run: |
           mkdir out
           cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/
+          cp src-tauri/target/universal-apple-darwin/release/bundle/macos/alpdf.app.tar.gz* out/ 2>/dev/null || true
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: alpdf-dmg-${{ matrix.runner }}
-          path: out/*.dmg
+          path: out/*
           if-no-files-found: error
+      - name: Update an installed older version
+        run: bash scripts/update-macos.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -79,6 +100,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: alpdf-dmg-macos-26
@@ -86,4 +110,13 @@ jobs:
       - name: Publish the dmg
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/*.dmg --repo "$GITHUB_REPOSITORY" --title "alpdf $GITHUB_REF_NAME" --generate-notes
+        run: |
+          # Installed apps read latest.json as soon as the release is public, so
+          # upload everything to a draft first.
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "alpdf $GITHUB_REF_NAME" --generate-notes --draft
+          if [ -f out/alpdf.app.tar.gz.sig ]; then
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/alpdf.app.tar.gz"
+            node scripts/latest-json.mjs "${GITHUB_REF_NAME#v}" "$url" out/alpdf.app.tar.gz.sig > latest.json
+            gh release upload "$GITHUB_REF_NAME" latest.json --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest --repo "$GITHUB_REPOSITORY"
