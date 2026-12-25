@@ -46,8 +46,37 @@ function Wait-For($what, $test) {
   Get-ChildItem $store -Recurse -File -ErrorAction SilentlyContinue | Where-Object FullName -Match "IndexedDB" | ForEach-Object { Write-Host $_.FullName $_.Length }
   throw "FAILED: $what"
 }
+# Tauri and its plugins own invisible helper windows that Windows reports as
+# visible, so Process.MainWindowHandle is no help: look for the title instead.
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class Win {
+  delegate bool Each(IntPtr window, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr data);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+  public static IntPtr Shown(int process) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((window, data) => {
+      uint owner; GetWindowThreadProcessId(window, out owner);
+      var title = new StringBuilder(64); GetWindowText(window, title, 64);
+      if (owner != process || title.ToString() != "alpdf" || !IsWindowVisible(window)) return true;
+      found = window; return false;
+    }, IntPtr.Zero);
+    return found;
+  }
+  public static void Close(IntPtr window) { PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero); }
+}
+"@
 function Get-App { @(Get-Process alpdf -ErrorAction SilentlyContinue) }
-function Test-Window { $app = Get-App; $app.Count -eq 1 -and $app[0].MainWindowHandle -ne 0 }
+function Test-Window($shown) {
+  $app = Get-App
+  $app.Count -eq 1 -and ([Win]::Shown($app[0].Id) -ne [IntPtr]::Zero) -eq $shown
+}
 
 $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
 Start-Process $setup.FullName -ArgumentList "/S" -Wait
@@ -61,12 +90,12 @@ Start-Sleep 3; Save-Screen first
 Start-Process $exe -ArgumentList "second.pdf" -WorkingDirectory (Resolve-Path smoke).Path
 Wait-For "second PDF stored" { Test-Stored smoke/second.pdf }
 if (-not (Test-Stored smoke/first.pdf)) { throw "FAILED: first PDF was replaced" }
-Wait-For "one process with a window" { Test-Window }
+Wait-For "one process with a window" { Test-Window $true }
 Start-Sleep 3; Save-Screen second
 
-(Get-App)[0].CloseMainWindow() | Out-Null
-Wait-For "closing hides the window, the app stays" { $app = Get-App; $app.Count -eq 1 -and $app[0].MainWindowHandle -eq 0 }
+[Win]::Close([Win]::Shown((Get-App)[0].Id))
+Wait-For "closing hides the window, the app stays" { Test-Window $false }
 Start-Process $exe
-Wait-For "relaunch brings the window back" { Test-Window }
+Wait-For "relaunch brings the window back" { Test-Window $true }
 Start-Sleep 2; Save-Screen reopened
 Get-App | Stop-Process -Force
