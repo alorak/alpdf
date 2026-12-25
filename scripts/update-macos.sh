@@ -52,7 +52,7 @@ tell application "System Events" to tell process "alpdf"
       repeat with entry in buttons of place
         set label to (name of entry as text)
         set seen to seen & " [" & label & "]"
-        if label starts with "Güncelle" then
+        if label starts with "Update" then
           click entry
           return "pressed update"
         end if

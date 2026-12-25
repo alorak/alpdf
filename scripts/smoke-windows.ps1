@@ -98,4 +98,21 @@ Wait-For "closing hides the window, the app stays" { Test-Window $false }
 Start-Process $exe
 Wait-For "relaunch brings the window back" { Test-Window $true }
 Start-Sleep 2; Save-Screen reopened
+
+# Only for looking at: File menu, details, About and the dark theme.
+try {
+  $shell = New-Object -ComObject WScript.Shell
+  $null = $shell.AppActivate((Get-App)[0].Id); Start-Sleep 1
+  $shell.SendKeys("^i"); Start-Sleep 2; Save-Screen details; $shell.SendKeys("{ESC}"); Start-Sleep 1
+  # The menu bar takes the keys a moment after F10.
+  $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{DOWN}"); Start-Sleep 1; Save-Screen file-menu
+  $shell.SendKeys("{ESC}{ESC}"); Start-Sleep 1
+  $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{RIGHT}{RIGHT}{RIGHT}{DOWN}"); Start-Sleep 1; Save-Screen help-menu
+  $shell.SendKeys("{DOWN}{ENTER}"); Start-Sleep 2; Save-Screen about; $shell.SendKeys("{ESC}"); Start-Sleep 1
+  $shell.SendKeys("^+l"); Start-Sleep 2; Save-Screen library
+  $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+  Set-ItemProperty $theme AppsUseLightTheme 0
+  Get-App | Stop-Process -Force; Start-Sleep 2
+  Start-Process $exe; Start-Sleep 8; Save-Screen dark
+} catch { Write-Host "extra screenshots skipped: $_" }
 Get-App | Stop-Process -Force

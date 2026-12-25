@@ -2,3 +2,6 @@
    tauri.conf.json), so nothing else may start underneath them. */
 :root.window-buttons .brand { padding-left: 72px; }
 :root.window-buttons .workspace-sidebar { padding-top: 52px; }
+
+/* These two are in the File menu, which every desktop window has. */
+#pdfInfoButton, #printButton { display: none; }

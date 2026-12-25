@@ -4,6 +4,8 @@ use tauri::{
 };
 use tauri_plugin_opener::OpenerExt;
 
+use crate::language::t;
+
 /// Links inside a PDF are untrusted: only web and mail addresses leave the app.
 fn is_external(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https" | "mailto")
@@ -23,9 +25,9 @@ fn is_app_page(url: &Url) -> bool {
 
 #[tauri::command]
 pub fn open_url(app: AppHandle, url: String) -> Result<(), String> {
-    let url = Url::parse(&url).map_err(|_| "Geçersiz adres.")?;
+    let url = Url::parse(&url).map_err(|_| t("Invalid address."))?;
     if !is_external(&url) {
-        return Err("Bu tür adresler açılmıyor.".into());
+        return Err(t("Addresses of this kind are not opened.").into());
     }
     app.opener()
         .open_url(url.as_str(), None::<&str>)
