@@ -1,0 +1,206 @@
+name: Desktop app
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # The app is universal: launch it on Apple Silicon and on Intel.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Rust for Apple Silicon and Intel
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ matrix.runner }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund --prefix web
+      - name: Web unit tests
+        run: npm test --prefix web
+      - name: Rust tests
+        run: |
+          mkdir -p dist
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Build app and dmg
+        run: npm run build -- --target universal-apple-darwin
+      - name: Launch the app and open a PDF the way Finder does
+        run: bash scripts/smoke-macos.sh
+      - name: Collect dmg
+        run: |
+          mkdir out
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpdf-dmg-${{ matrix.runner }}
+          path: out/*.dmg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots-${{ matrix.runner }}
+          path: smoke/*.png
+          if-no-files-found: ignore
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf rpm xdg-utils xvfb openbox wmctrl xdotool imagemagick dbus
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ubuntu-24.04-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund --prefix web
+      - name: Rust tests
+        shell: bash
+        run: |
+          mkdir -p dist
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Build deb, rpm and AppImage
+        run: npm run build
+      - name: Install the deb, launch it and open PDFs
+        run: |
+          sudo apt-get install -y ./src-tauri/target/release/bundle/deb/*.deb
+          bash scripts/smoke-linux.sh
+      - name: Collect packages
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/{deb/*.deb,rpm/*.rpm,appimage/*.AppImage} out/
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpdf-linux
+          path: out/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots-linux
+          path: smoke/*.png
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: windows-2025-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund --prefix web
+      - name: Rust tests
+        shell: bash
+        run: |
+          mkdir -p dist
+          cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Build setup
+        run: npm run build
+      - name: Install, launch and open PDFs
+        shell: pwsh
+        run: ./scripts/smoke-windows.ps1
+      - name: Collect setup
+        shell: bash
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe out/
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpdf-windows
+          path: out/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots-windows
+          path: smoke/*.png
+          if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpdf-dmg-macos-26
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpdf-linux
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpdf-windows
+          path: out
+      - name: Publish the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "alpdf $GITHUB_REF_NAME" --generate-notes

@@ -29,7 +29,8 @@ pub(crate) fn show_window(app: &AppHandle) {
     }
 }
 
-/// Closing the window keeps the app running, as is usual on the Mac.
+/// Closing the window keeps the app running behind its tray icon. Where the
+/// desktop shows no tray, starting the app again brings the window back.
 pub(crate) fn hide_window(app: &AppHandle) {
     let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
         return;
@@ -43,6 +44,14 @@ pub(crate) fn hide_window(app: &AppHandle) {
         });
     } else {
         let _ = window.hide();
+    }
+}
+
+/// macOS has its own full screen menu entry; elsewhere there is none.
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn toggle_fullscreen(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.set_fullscreen(!window.is_fullscreen().unwrap_or(false));
     }
 }
 
@@ -95,6 +104,17 @@ pub fn run() {
             }
         })
     };
+    // Two processes would write to the same archive, so a second launch only
+    // passes its files to the first one. This has to be the first plugin.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, folder| {
+        show_window(app);
+        files::open(
+            app,
+            files::from_arguments(args.into_iter().skip(1).map(Into::into), folder.as_ref()),
+            true,
+        );
+    }));
     let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(
@@ -124,7 +144,10 @@ pub fn run() {
             #[cfg(not(target_os = "macos"))]
             files::open(
                 app.handle(),
-                std::env::args_os().skip(1).map(Into::into).collect(),
+                files::from_arguments(
+                    std::env::args_os().skip(1),
+                    &std::env::current_dir().unwrap_or_default(),
+                ),
                 true,
             );
             Ok(())

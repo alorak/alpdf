@@ -1,0 +1,72 @@
+# Installs the built setup on a real Windows and checks the path a user takes from
+# Explorer: launch -> argument -> page -> PDF.js -> IndexedDB, then a second launch,
+# closing and reopening. Uses the archive of the current user; meant for CI.
+$ErrorActionPreference = "Stop"
+Set-Location (Join-Path $PSScriptRoot "..")
+New-Item -ItemType Directory -Force smoke | Out-Null
+$store = Join-Path $env:LOCALAPPDATA "com.alorak.alpdf"
+
+@'
+import { createPdfFixture } from "../web/tests/helpers/pdf-fixtures.mjs";
+import { writeFileSync } from "node:fs";
+writeFileSync("smoke/first.pdf", createPdfFixture(3, { prefix: "FIRST" }));
+writeFileSync("smoke/second.pdf", createPdfFixture(5, { prefix: "SECOND" }));
+'@ | Set-Content smoke/fixtures.mjs
+node smoke/fixtures.mjs
+if ($LASTEXITCODE) { throw "fixtures failed" }
+
+function Save-Screen($name) {
+  try {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+    [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+    $image.Save((Join-Path $PWD "smoke/$name.png"))
+  } catch { Write-Host "no screenshot: $_" }
+}
+function Get-Sha($path) {
+  # WebView2 keeps its files open.
+  $stream = [IO.File]::Open($path, "Open", "Read", "ReadWrite, Delete")
+  try { return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)) } finally { $stream.Dispose() }
+}
+function Test-Stored($pdf) {
+  $want = Get-Sha (Resolve-Path $pdf).Path
+  $size = (Get-Item $pdf).Length
+  foreach ($file in Get-ChildItem $store -Recurse -File -ErrorAction SilentlyContinue | Where-Object Length -EQ $size) {
+    try { if ((Get-Sha $file.FullName) -eq $want) { return $true } } catch { }
+  }
+  return $false
+}
+function Wait-For($what, $test) {
+  foreach ($second in 1..60) {
+    if (& $test) { Write-Host "ok: $what"; return }
+    Start-Sleep 1
+  }
+  Save-Screen failure
+  Get-ChildItem $store -Recurse -File -ErrorAction SilentlyContinue | Where-Object FullName -Match "IndexedDB" | ForEach-Object { Write-Host $_.FullName $_.Length }
+  throw "FAILED: $what"
+}
+function Get-App { @(Get-Process alpdf -ErrorAction SilentlyContinue) }
+function Test-Window { $app = Get-App; $app.Count -eq 1 -and $app[0].MainWindowHandle -ne 0 }
+
+$setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+Start-Process $setup.FullName -ArgumentList "/S" -Wait
+$exe = Join-Path $env:LOCALAPPDATA "alpdf\alpdf.exe"
+Wait-For "installed" { Test-Path $exe }
+
+Start-Process $exe -ArgumentList "smoke\first.pdf"
+Wait-For "first PDF stored" { Test-Stored smoke/first.pdf }
+Start-Sleep 3; Save-Screen first
+# A relative name from another folder reaches the running app.
+Start-Process $exe -ArgumentList "second.pdf" -WorkingDirectory (Resolve-Path smoke).Path
+Wait-For "second PDF stored" { Test-Stored smoke/second.pdf }
+if (-not (Test-Stored smoke/first.pdf)) { throw "FAILED: first PDF was replaced" }
+Wait-For "one process with a window" { Test-Window }
+Start-Sleep 3; Save-Screen second
+
+(Get-App)[0].CloseMainWindow() | Out-Null
+Wait-For "closing hides the window, the app stays" { $app = Get-App; $app.Count -eq 1 -and $app[0].MainWindowHandle -eq 0 }
+Start-Process $exe
+Wait-For "relaunch brings the window back" { Test-Window }
+Start-Sleep 2; Save-Screen reopened
+Get-App | Stop-Process -Force

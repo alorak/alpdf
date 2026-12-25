@@ -31,9 +31,9 @@
     "targets": ["app", "dmg"],
     "category": "Productivity",
     "copyright": "Ali Orhun Akkirman",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "fileAssociations": [
-      { "ext": ["pdf"], "contentTypes": ["com.adobe.pdf"], "name": "PDF", "role": "Viewer", "rank": "Alternate" }
+      { "ext": ["pdf"], "contentTypes": ["com.adobe.pdf"], "mimeType": "application/pdf", "name": "PDF", "role": "Viewer", "rank": "Alternate" }
     ],
     "macOS": {
       "minimumSystemVersion": "14.0",
