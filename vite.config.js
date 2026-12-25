@@ -6,7 +6,7 @@ const here = import.meta.dirname;
 
 /** Browser wording that would be wrong inside the app. */
 const wording = [
-  ['<span class="brand-title">pdf<', '<span class="brand-title">alpdf<'],
+  ['<span class="brand-title">pdf<', '<span class="brand-title"><span class="brand-al">al</span><span class="brand-pdf">pdf</span><'],
   ['<h2><span>pdf</span>', '<h2><span>alpdf</span>'],
   ["bu tarayıcıda her workspace için ayrı saklanır. Tarayıcı verilerini silersen kaybolabilirler.",
     "bu uygulamada her workspace için ayrı saklanır. Uygulamayı kaldırmadan önce yedek al."],
