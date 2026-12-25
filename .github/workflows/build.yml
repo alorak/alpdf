@@ -53,7 +53,7 @@ jobs:
       - run: npm ci --no-audit --no-fund --prefix web
       - name: Web unit tests
         if: ${{ !inputs.only_dmg && runner.arch == 'ARM64' }}
-        run: npm test --prefix web
+        run: npm test --prefix web && npm test
       - name: Rust tests
         if: ${{ !inputs.only_dmg && runner.arch == 'ARM64' }}
         run: |

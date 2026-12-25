@@ -77,11 +77,13 @@ sleep 2; shot details
 grep -qi "Page count" smoke/details.txt || { echo "no PDF details"; exit 1; }
 keys -e 'key code 53'; sleep 1
 
-# Only for looking at: dark theme, full screen and back.
+# Dark theme, full screen and back.
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
 sleep 3; shot dark
 keys -e 'keystroke "f" using {control down, command down}' || true
 sleep 4; shot fullscreen
+# The page used to take this shortcut for its search.
+if grep -qi "Search the document" smoke/fullscreen.txt; then echo "full screen shortcut opened the search"; exit 1; fi
 keys -e 'keystroke "f" using {control down, command down}' || true
 sleep 4; shot after-fullscreen
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' || true

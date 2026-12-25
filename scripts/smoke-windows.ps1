@@ -110,9 +110,32 @@ try {
   $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{RIGHT}{RIGHT}{RIGHT}{DOWN}"); Start-Sleep 1; Save-Screen help-menu
   $shell.SendKeys("{DOWN}{ENTER}"); Start-Sleep 2; Save-Screen about; $shell.SendKeys("{ESC}"); Start-Sleep 1
   $shell.SendKeys("^+l"); Start-Sleep 2; Save-Screen library
+  $shell.SendKeys("^+l"); Start-Sleep 2
+  $shell.SendKeys("^{-}"); Start-Sleep 1; $shell.SendKeys("^{-}"); Start-Sleep 2; Save-Screen zoomed-out
+  $shell.SendKeys("^1"); Start-Sleep 2; Save-Screen fit-width
+  $shell.SendKeys("{F11}"); Start-Sleep 3; Save-Screen fullscreen
+  $shell.SendKeys("{F11}"); Start-Sleep 3; Save-Screen after-fullscreen
   $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
   Set-ItemProperty $theme AppsUseLightTheme 0
   Get-App | Stop-Process -Force; Start-Sleep 2
   Start-Process $exe; Start-Sleep 8; Save-Screen dark
 } catch { Write-Host "extra screenshots skipped: $_" }
-Get-App | Stop-Process -Force
+
+# The page has the focus here, where Windows does not run menu shortcuts itself.
+function Send-ToApp($keys) {
+  $app = Get-App
+  if ($app.Count -ne 1 -or -not $shell.AppActivate($app[0].Id)) { return }
+  Start-Sleep 1; $shell.SendKeys($keys); Start-Sleep 1
+}
+$shell = New-Object -ComObject WScript.Shell
+Wait-For "Ctrl+W hides the window, the app stays" {
+  if (Test-Window $true) { Send-ToApp "^w" }
+  Test-Window $false
+}
+Start-Process $exe
+Wait-For "the window is back" { Test-Window $true }
+Start-Sleep 2
+Wait-For "Ctrl+Q ends the app" {
+  Send-ToApp "^q"
+  (Get-App).Count -eq 0
+}

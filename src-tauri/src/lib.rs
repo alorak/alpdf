@@ -112,6 +112,12 @@ fn is_fullscreen(window: WebviewWindow) -> bool {
     window.is_fullscreen().unwrap_or(false)
 }
 
+/// Windows delivers menu shortcuts to the page, which passes them back here.
+#[tauri::command]
+fn menu_action(app: AppHandle, action: String) {
+    menu::handle(&app, &format!("menu:{action}"));
+}
+
 #[tauri::command]
 fn quit_now(app: AppHandle) {
     app.exit(0);
@@ -173,6 +179,7 @@ pub fn run() {
             language::set_language,
             set_theme,
             is_fullscreen,
+            menu_action,
             quit_now
         ])
         .setup(|app| {
