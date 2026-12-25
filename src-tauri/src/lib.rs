@@ -175,6 +175,7 @@ pub fn run() {
             links::open_url,
             print::print_pdf,
             updates::restart_now,
+            updates::check_for_updates,
             language::set_language,
             set_theme,
             is_fullscreen,

@@ -86,6 +86,8 @@ export function publishRecents(recents) {
 }
 
 export function connectHost(actions) {
+  // The archive must not be cleared to free up space. The web version offers a button for this.
+  navigator.storage?.persist?.().catch((error) => console.warn("Storage protection failed:", error));
   if (isMac) joinTitleBar();
   // One at a time: selecting several files in Finder delivers them together.
   let queue = Promise.resolve();
@@ -111,7 +113,7 @@ export function connectHost(actions) {
     "backup": actions.backup,
     "print": actions.print,
     "pdf-info": actions.pdfInfo,
-    "about": (version) => showAbout(version, openExternalUrl),
+    "about": ({ version, updates }) => showAbout(version, openExternalUrl, updates && (() => invoke("check_for_updates"))),
     "notify": actions.notify,
     "flush": () => actions.flush().catch((error) => console.warn("Save before reload failed:", error)),
     "restart": async () => {

@@ -128,7 +128,12 @@ pub fn handle(app: &AppHandle, id: &str) {
         "about" => {
             show_window(app);
             let version = app.package_info().version.to_string();
-            host_action(app, "about", json!(version));
+            let updates = updates::public_key().is_some();
+            host_action(
+                app,
+                "about",
+                json!({ "version": version, "updates": updates }),
+            );
         }
         "website" => {
             if let Err(error) = links::open_url(app.clone(), WEBSITE.into()) {

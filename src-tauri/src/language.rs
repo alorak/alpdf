@@ -28,7 +28,7 @@ const TEXTS: &[[&str; 6]] = &[
     ["Quit alpdf", "alpdf'ten Çık", "alpdf beenden", "Salir de alpdf", "Quitter alpdf", "Esci da alpdf"],
     ["File", "Dosya", "Datei", "Archivo", "Fichier", "File"],
     ["Open PDF…", "PDF Aç…", "PDF öffnen…", "Abrir PDF…", "Ouvrir un PDF…", "Apri PDF…"],
-    ["Library", "Library", "Bibliothek", "Biblioteca", "Bibliothèque", "Libreria"],
+    ["Library", "Kitaplık", "Bibliothek", "Biblioteca", "Bibliothèque", "Libreria"],
     ["PDF Details…", "PDF Bilgileri…", "PDF-Informationen…", "Información del PDF…", "Informations sur le PDF…", "Informazioni sul PDF…"],
     ["Print…", "Yazdır…", "Drucken…", "Imprimir…", "Imprimer…", "Stampa…"],
     ["Back Up Everything…", "Tümünü Yedekle…", "Alles sichern…", "Hacer copia de todo…", "Tout sauvegarder…", "Esegui backup di tutto…"],
@@ -73,6 +73,8 @@ const TEXTS: &[[&str; 6]] = &[
     ["Later", "Sonra", "Später", "Más tarde", "Plus tard", "Più tardi"],
     ["Downloading update: {0}%", "Güncelleme indiriliyor: %{0}", "Update wird geladen: {0} %", "Descargando actualización: {0} %", "Téléchargement de la mise à jour : {0} %", "Download dell'aggiornamento: {0}%"],
     ["alpdf {0} is available. You have {1}.", "alpdf {0} indirilebilir. Sende {1} var.", "alpdf {0} ist verfügbar. Du hast {1}.", "alpdf {0} está disponible. Tienes la {1}.", "alpdf {0} est disponible. Vous avez la version {1}.", "alpdf {0} è disponibile. Hai la {1}."],
+    ["alpdf {0} is available. You can download it from Help → About.", "alpdf {0} çıktı. Yardım → Hakkında penceresinden indirebilirsin.", "alpdf {0} ist verfügbar. Du kannst es unter Hilfe → Info herunterladen.", "alpdf {0} está disponible. Puedes descargarlo desde Ayuda → Acerca de.", "alpdf {0} est disponible. Vous pouvez le télécharger depuis Aide → À propos.", "alpdf {0} è disponibile. Puoi scaricarlo da Aiuto → Informazioni."],
+    ["Download", "İndir", "Herunterladen", "Descargar", "Télécharger", "Scarica"],
     // Files, links and printing
     ["The file is no longer available.", "Dosya artık kullanılamıyor.", "Die Datei ist nicht mehr verfügbar.", "El archivo ya no está disponible.", "Le fichier n’est plus disponible.", "Il file non è più disponibile."],
     ["The file could not be read: {0}", "Dosya okunamadı: {0}", "Die Datei konnte nicht gelesen werden: {0}", "No se pudo leer el archivo: {0}", "Le fichier n’a pas pu être lu : {0}", "Impossibile leggere il file: {0}"],
