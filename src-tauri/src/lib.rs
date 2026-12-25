@@ -1,6 +1,9 @@
 mod files;
+mod links;
 mod menu;
+mod print;
 mod tray;
+mod updates;
 
 use std::time::{Duration, Instant};
 
@@ -126,6 +129,14 @@ pub fn run() {
         .manage(files::OpenedFiles::default())
         .manage(files::Saves::default())
         .manage(tray::TrayRecents::default())
+        .manage(updates::Updates::default())
+        .plugin(links::guard())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_updater::Builder::new()
+                .pubkey(updates::public_key().unwrap_or_default())
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             files::take_opened_files,
             files::read_opened_file,
@@ -134,12 +145,16 @@ pub fn run() {
             files::save_finish,
             files::save_cancel,
             tray::set_recents,
+            links::open_url,
+            print::print_pdf,
+            updates::restart_now,
             quit_now
         ])
         .setup(|app| {
             files::remove_stale_saves(app.handle());
             app.set_menu(menu::build(app.handle())?)?;
             tray::create(app.handle())?;
+            updates::watch(app.handle());
             // macOS delivers files as an event; elsewhere they are arguments.
             #[cfg(not(target_os = "macos"))]
             files::open(

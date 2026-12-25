@@ -3,7 +3,7 @@
 # launch -> file event -> page -> PDF.js -> IndexedDB. The stored bytes must match.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app="$PWD/src-tauri/target/universal-apple-darwin/release/bundle/macos/alpdf.app"
+app="$PWD/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/alpdf.app"
 store="$HOME/Library/WebKit/com.alorak.alpdf"
 mkdir -p smoke
 
@@ -12,6 +12,8 @@ node --input-type=module -e '
   import { writeFileSync } from "node:fs";
   writeFileSync("smoke/first.pdf", createPdfFixture(3, { prefix: "FIRST" }));
   writeFileSync("smoke/second.pdf", createPdfFixture(5, { prefix: "SECOND" }));
+  import { lockedPdf } from "./web/tests/helpers/feature-fixtures.mjs";
+  writeFileSync("smoke/locked.pdf", lockedPdf());
 '
 
 codesign --verify --deep --strict "$app"
@@ -54,6 +56,22 @@ pgrep -x alpdf >/dev/null
 pkill -f com.apple.WebKit.WebContent
 sleep 8; shot recovered
 grep -q SECOND smoke/recovered.txt || { echo "page did not recover"; exit 1; }
+
+# File > Print shows the native macOS panel for the open PDF.
+keys() { osascript -e 'tell application "System Events" to tell process "alpdf"' -e 'set frontmost to true' -e 'delay 1' "$@" -e 'end tell'; }
+keys -e 'keystroke "p" using command down'
+sleep 6; shot print
+grep -qiE "Copies|Printer|Paper Size|Print" smoke/print.txt || { echo "no print panel"; exit 1; }
+keys -e 'key code 53'; sleep 2
+
+# A protected PDF asks for its password and opens with it.
+open -a "$app" smoke/locked.pdf; sleep 5; shot locked
+grep -qi parola smoke/locked.txt || { echo "no password prompt"; exit 1; }
+keys -e 'keystroke "gizli-parola"' -e 'key code 36'; sleep 5; shot unlocked
+grep -q SECRET smoke/unlocked.txt || { echo "protected PDF did not open"; exit 1; }
+keys -e 'keystroke "p" using command down'; sleep 6; shot print-protected
+grep -qiE "Copies|Printer|Paper Size|Print" smoke/print-protected.txt || { echo "no print panel for the protected PDF"; exit 1; }
+keys -e 'key code 53'; sleep 2
 
 # Informative only: reading menus needs an accessibility permission.
 osascript -e 'with timeout of 15 seconds' \

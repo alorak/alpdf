@@ -1,0 +1,79 @@
+# Geliştirme ve yayımlama
+
+## Komutlar
+
+| Komut | İşlem |
+| --- | --- |
+| `npm run build` | Çalıştığı sistemin paketlerini üretir (`src-tauri/target/release/bundle/`) |
+| `npm run web:build` | Yalnızca arayüzü `dist/` klasörüne derler |
+| `npm test --prefix web` | Arayüzün birim testleri |
+| `mkdir -p dist && cargo test --manifest-path src-tauri/Cargo.toml` | Rust testleri |
+| `bash scripts/smoke-linux.sh` | Kurulu Linux paketini sanal ekranda, ayrı bir arşivle dener |
+| `bash scripts/smoke-macos.sh` | `--target aarch64-apple-darwin` ile üretilen paketi gerçek Mac'te dener |
+| `scripts/smoke-windows.ps1`, `scripts/update-macos.sh` | Windows kurulumunu ve macOS güncellemesini dener; CI içindir |
+
+> [!CAUTION]
+> `smoke-macos.sh` kurulu alpdf ile aynı arşivi kullanır ve Mac'teki WebKit sayfa süreçlerini sonlandırır. Kendi Mac'inde çalıştırmadan önce yedek al ve Safari'deki işlerini kaydet. `update-macos.sh` kurulu uygulamayı ve arşivi siler, yalnızca CI'da çalışır.
+
+## Yapı
+
+| Yer | Görev |
+| --- | --- |
+| `web/` | alorak/pdf alt modülü. Arayüz değişiklikleri orada yapılır, kod buraya kopyalanmaz. |
+| `src/platform.js` | Arayüz ile Rust arasındaki köprü. `vite.config.js` derlemede web sürümünün aynı adlı modülünün yerine bunu koyar. |
+| `src-tauri/src/lib.rs` | Pencere, çıkış ve sayfa süreci kapandığında toparlanma |
+| `src-tauri/src/files.rs` | Dosya açma ve kaydetme |
+| `src-tauri/src/menu.rs`, `tray.rs` | Uygulama menüsü ve sistem simgesi |
+| `src-tauri/src/links.rs` | PDF'deki web adreslerini tarayıcıda açma |
+| `src-tauri/src/print.rs` | macOS yazdırma penceresi. Linux ve Windows arayüzün kendi yazdırmasını kullanır. |
+| `src-tauri/src/updates.rs` | macOS'te uygulama içi güncelleme |
+
+- Arayüz diskten kendi seçtiği bir yolu okuyamaz; yalnızca kullanıcının açtığı dosyaya verilen kimliği kullanır.
+- Kayıtlar önce geçici klasörde tamamlanır; böylece yarım kalan yedek eskisini bozmaz.
+
+> [!IMPORTANT]
+> `src-tauri/tauri.conf.json` içindeki `com.alorak.alpdf` kimliğini değiştirme. Değişirse kullanıcıların mevcut arşivi uygulamada görünmez.
+
+## Arayüzü güncelleme
+
+```bash
+git submodule update --remote web
+npm ci --prefix web
+npm test --prefix web && npm run web:build
+git add web
+```
+
+## Paket üretme
+
+Commit ve PR'larda otomatik derleme veya test çalışmaz. Paket gerektiğinde GitHub'da **Actions → Desktop app → Run workflow** ile başlat; bitince **Artifacts** bölümünden indir.
+
+- **Varsayılan:** yalnızca `.dmg` üretir, testleri atlar.
+- **`only_dmg` seçimi kaldırılırsa:** macOS, Linux ve Windows paketlerini üretir ve üçünü de dener. Büyük değişikliklerden önce bunu çalıştır.
+
+Apple Silicon makineleri doluysa `macos-15-intel` seç; üretilen paket yine Apple Silicon içindir. Bu paketler kullanıcılara güncelleme olarak gitmez.
+
+## Güncelleme anahtarı (bir kez)
+
+macOS güncellemeleri imzalıdır. Anahtar tanımlanana kadar uygulama güncelleme menüsü olmadan derlenir.
+
+```bash
+npm run tauri signer generate -- -w ~/.tauri/alpdf.key
+gh variable set ALPDF_UPDATER_PUBKEY < ~/.tauri/alpdf.key.pub
+gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/alpdf.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+```
+
+> [!IMPORTANT]
+> `~/.tauri/alpdf.key` dosyasını ve parolasını yedekle, repoya ekleme. Kaybolursa kurulu uygulamalara bir daha güncelleme gönderilemez.
+
+## Sürüm yayımlama
+
+1. Sürümü `package.json`, `package-lock.json`, `src-tauri/Cargo.toml` ve `src-tauri/Cargo.lock` dosyalarında güncelle.
+2. Değişiklik `main` dalına girince etiketi gönder:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+CI uygulamayı macOS, Linux ve Windows'ta deneyip paketleri ve macOS için imzalı güncellemeyi GitHub Releases'ta yayımlar. Mac'te açık olan uygulamalar yeni sürümü en geç 12 saat içinde önerir.
