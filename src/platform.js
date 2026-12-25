@@ -29,12 +29,15 @@ export async function openExternalUrl(url) {
 }
 
 /** The macOS print panel, with the untouched PDF. */
-export async function printPdf({ blob, name, password }) {
+async function printWithPdfKit({ blob, name, password }) {
   const headers = { "print-name": encodeURIComponent(name) };
   if (password !== null) headers["print-password"] = encodeURIComponent(password);
   await invoke("print_pdf", await blob.arrayBuffer(), { headers })
     .catch((error) => { throw new Error(messageOf(error)); });
 }
+
+// Other systems print rendered pages through the web view's own print dialog.
+export const printPdf = navigator.userAgent.includes("Mac OS X") ? printWithPdfKit : null;
 
 let lastRecents = "";
 export function publishRecents(recents) {

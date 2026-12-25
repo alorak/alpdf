@@ -34,7 +34,8 @@ fn configured(value: Option<&'static str>) -> Option<&'static str> {
 }
 
 pub fn public_key() -> Option<&'static str> {
-    configured(PUBLIC_KEY)
+    // Releases only carry a self-installing archive for the Mac.
+    configured(PUBLIC_KEY).filter(|_| cfg!(any(target_os = "macos", debug_assertions)))
 }
 
 /// Look for a new version shortly after launch and twice a day while running.
