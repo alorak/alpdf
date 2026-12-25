@@ -1,9 +1,8 @@
 name: Desktop app
 
+# Runs only on request: "Run workflow", or a version tag that publishes a release.
 on:
-  pull_request:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -21,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  # A manual build must not cancel the tests of the same branch.
+  # A newer request for the same branch replaces the older one.
   group: desktop-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 

@@ -91,7 +91,7 @@ npm run dev      # uygulamayı geliştirme modunda açar
 npm run build    # çalıştığı sistemin paketlerini üretir
 ```
 
-Testler, kod yapısı, elle `.dmg` üretme ve sürüm yayımlama: [docs/gelistirme.md](docs/gelistirme.md)
+Testler, kod yapısı, paket üretme ve sürüm yayımlama: [docs/gelistirme.md](docs/gelistirme.md)
 
 ## Lisans
 

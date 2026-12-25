@@ -43,9 +43,12 @@ npm test --prefix web && npm run web:build
 git add web
 ```
 
-## İstediğin zaman `.dmg` üretme
+## Paket üretme
 
-GitHub'da **Actions → Desktop app → Run workflow**. Varsayılan seçim testleri, Linux ve Windows paketlerini atlar ve yalnızca `.dmg` üretir; bitince **Artifacts** bölümünden indirilir. Üç sistemin paketlerini birlikte üretmek için `only_dmg` seçimini kaldır.
+Commit ve PR'larda otomatik derleme veya test çalışmaz. Paket gerektiğinde GitHub'da **Actions → Desktop app → Run workflow** ile başlat; bitince **Artifacts** bölümünden indir.
+
+- **Varsayılan:** yalnızca `.dmg` üretir, testleri atlar.
+- **`only_dmg` seçimi kaldırılırsa:** macOS, Linux ve Windows paketlerini üretir ve üçünü de dener. Büyük değişikliklerden önce bunu çalıştır.
 
 Apple Silicon makineleri doluysa `macos-15-intel` seç; üretilen paket yine Apple Silicon içindir. Bu paketler kullanıcılara güncelleme olarak gitmez.
 
