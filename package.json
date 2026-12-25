@@ -2,6 +2,7 @@
   "name": "alpdf",
   "private": true,
   "version": "0.1.1",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "setup": "git submodule update --init && npm ci && npm ci --prefix web",
