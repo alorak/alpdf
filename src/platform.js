@@ -124,6 +124,11 @@ export function connectHost(actions) {
       event.preventDefault();
       actions.zoomIn();
     }
+    // On Windows a menu shortcut does not work while the page has the focus.
+    if (event.ctrlKey && !event.shiftKey && !event.altKey && !isMac && event.key.toLowerCase() === "i") {
+      event.preventDefault();
+      actions.pdfInfo();
+    }
   });
   listen("host-action", ({ payload }) => hostActions[payload.action]?.(payload.data))
     // Files that launched the app arrived before this listener existed.
