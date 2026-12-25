@@ -39,7 +39,7 @@ pub struct OpenedFiles {
 pub struct OpenedFile {
     id: u32,
     name: String,
-    /// From Finder: must not replace the PDF of the active workspace.
+    /// From Finder or another file manager: must not replace the PDF of the active workspace.
     external: bool,
 }
 
@@ -47,6 +47,16 @@ fn is_pdf(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
         && path.is_file()
+}
+
+/// Files named on the command line. Relative names belong to the folder the
+/// command was run in, which is not the folder of an app that already runs.
+#[cfg(not(target_os = "macos"))]
+pub fn from_arguments(
+    arguments: impl Iterator<Item = std::ffi::OsString>,
+    folder: &Path,
+) -> Vec<PathBuf> {
+    arguments.map(|argument| folder.join(argument)).collect()
 }
 
 pub fn open(app: &AppHandle, paths: Vec<PathBuf>, external: bool) {
@@ -256,6 +266,18 @@ mod tests {
         assert!(finish(&save, 4).is_ok());
         assert_eq!(fs::read(&save.target).unwrap(), b"half");
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    #[cfg(not(target_os = "macos"))]
+    fn relative_arguments_belong_to_the_calling_folder() {
+        let folder = std::env::temp_dir();
+        let absolute = folder.join("b.pdf");
+        let arguments = ["a.pdf".into(), absolute.clone().into_os_string()];
+        assert_eq!(
+            from_arguments(arguments.into_iter(), &folder),
+            [folder.join("a.pdf"), absolute]
+        );
     }
 
     #[test]
