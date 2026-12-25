@@ -1,98 +1,103 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.svg" width="96" alt="alpdf simgesi">
+  <img src="src-tauri/icons/icon.svg" width="96" alt="alpdf icon">
 </p>
 
 <h1 align="center">alpdf</h1>
 
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
+
 <p align="center">
-  macOS, Linux ve Windows için hızlı, sade ve tamamen yerel PDF okuyucu.<br>
-  PDF'lerin, yer imlerin ve vurguların bilgisayarından çıkmaz.
+  A fast, simple and fully local PDF reader for macOS, Linux and Windows.<br>
+  Your PDFs, bookmarks and highlights never leave your computer.
 </p>
 
-[alorak/pdf](https://github.com/alorak/pdf) web okuyucusunun masaüstü uygulamasıdır. Kurmadan denemek için: [alorak.github.io/pdf](https://alorak.github.io/pdf/)
+alpdf is the desktop version of the [alorak/pdf](https://github.com/alorak/pdf) web reader. Try it without installing: [alorak.github.io/pdf](https://alorak.github.io/pdf/)
 
-## Özellikler
+## Features
 
-- Dikey veya yatay okuma, belge içinde arama, içindekiler, küçük resimler ve sunum modu
-- Yer imleri, metin vurguları ve kaldığın sayfayı hatırlama
-- Her PDF için ayrı **workspace**, bunları gruplamak için **çalışma çantaları**
-- Farklı PDF'lerden sayfa seçip yeni bir PDF oluşturma
-- Parola korumalı PDF'ler, tıklanabilir bağlantılar ve yazdırma
-- PDF'leri dosya yöneticisinden **Birlikte Aç** ile açma
-- Sistem simgesinden son 5 PDF'ye ve son 5 yer imine ulaşma
-- Bütün arşivi tek dosyaya yedekleme ve geri yükleme
+- Vertical or horizontal reading, search, table of contents, thumbnails and presentation mode
+- Bookmarks, text highlights and a remembered reading position
+- A separate **workspace** for every PDF, grouped into **collections**
+- Build a new PDF from pages of different PDFs
+- Dark theme and six languages: English, Turkish, German, Spanish, French and Italian
+- Password-protected PDFs, clickable links and printing
+- Open PDFs from the file manager with **Open With**
+- Reach your last 5 PDFs and last 5 bookmarks from the tray icon
+- Back up and restore the whole archive as a single file
 
-## Kurulum
+## Installation
 
-Paketi [Releases](https://github.com/alorak/alpdf/releases) sayfasından indir. Henüz sürüm yoksa [son başarılı derlemeyi](https://github.com/alorak/alpdf/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess) aç ve **Artifacts** bölümünden indir (GitHub girişi gerekir).
+Download the package from [Releases](https://github.com/alorak/alpdf/releases).
 
-| Sistem | Paket | Not |
+| System | Package | Note |
 | --- | --- | --- |
-| **macOS** 14+, Apple Silicon | `.dmg` | İlk açılış engellenirse **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** |
-| **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | GNOME'da sistem simgesi için AppIndicator eklentisi gerekir |
-| **Windows** x86_64 | `-setup.exe` | Paket imzasız olduğu için SmartScreen uyarı gösterebilir |
+| **macOS** 14+, Apple Silicon | `.dmg` | If the first launch is blocked: **System Settings → Privacy & Security → Open Anyway** |
+| **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | GNOME needs the AppIndicator extension to show the tray icon |
+| **Windows** x86_64 | `-setup.exe` | The package is unsigned, so SmartScreen may show a warning |
 
-macOS'te yayımlanmış sürümler kendini onayınla günceller. Linux ve Windows'ta yeni sürüm elle kurulur.
+On macOS, released versions update themselves after you confirm. On Linux and Windows, install new versions by hand.
 
-## Kullanım
+## Usage
 
-Dosya yöneticisinden açılan PDF kendi workspace'ine gider, başka bir PDF'nin yerini almaz. **PDF Aç** komutu ve sürükle-bırak ise etkin workspace'i kullanır.
+A PDF opened from the file manager gets its own workspace and never replaces another PDF. **Open PDF** and drag and drop use the active workspace.
 
 > [!WARNING]
-> Etkin workspace'te başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
+> If the active workspace already holds another PDF, the app asks first. If you confirm, that PDF is deleted together with its bookmarks and highlights.
 
-Pencereyi kapatınca uygulama arka planda çalışmaya devam eder.
+Closing the window leaves the app running in the background.
 
-| İşlem | macOS | Linux / Windows |
+| Action | macOS | Linux / Windows |
 | --- | --- | --- |
-| PDF aç | <kbd>⌘O</kbd> | <kbd>Ctrl+O</kbd> |
-| Belgede ara | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
-| Yazdır | <kbd>⌘P</kbd> | <kbd>Ctrl+P</kbd> |
+| Open PDF | <kbd>⌘O</kbd> | <kbd>Ctrl+O</kbd> |
+| Search in the document | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
+| Print | <kbd>⌘P</kbd> | <kbd>Ctrl+P</kbd> |
+| PDF details | <kbd>⌘I</kbd> | <kbd>Ctrl+I</kbd> |
 | Library | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
-| Sunum modu | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
-| Yakınlaştır / uzaklaştır | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |
-| Sayfayı / genişliği sığdır | <kbd>⌘0</kbd> / <kbd>⌘1</kbd> | <kbd>Ctrl+0</kbd> / <kbd>Ctrl+1</kbd> |
-| Çık | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> |
+| Presentation mode | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
+| Zoom in / out | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |
+| Fit page / width | <kbd>⌘0</kbd> / <kbd>⌘1</kbd> | <kbd>Ctrl+0</kbd> / <kbd>Ctrl+1</kbd> |
+| Quit | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> |
 
-Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd>Home</kbd> ve <kbd>End</kbd> ile gezilir.
+Move between pages with the arrow keys, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd>. Choose the language and theme in the menu at the top left; the language follows your system at first, or is English if yours is not supported.
 
-### Web sürümünden geçiş
+### Moving from the web version
 
-İki arşiv ayrıdır ve eşitlenmez. Web'de **Library → Tümünü yedekle**, uygulamada **Library → Yedeği geri yükle** ile taşıyabilirsin. Geri yükleme birleştirme yapmaz, uygulamadaki bütün kayıtların yerine geçer.
+The two archives are separate and do not sync. To move yours, use **Library → Back up everything** on the web and **Library → Restore backup** in the app. Restoring does not merge: it replaces everything stored in the app.
 
-## Veriler ve gizlilik
+## Data and privacy
 
-- Açılan PDF'nin bir kopyası uygulamada saklanır, diskteki dosya değişmez.
-- PDF'lerin hiçbir yere gönderilmez. Uygulamanın kendi yaptığı tek ağ isteği, macOS'te GitHub'dan yeni sürüm bilgisini okumaktır.
-- PDF parolaları kaydedilmez. Yedek dosyası ise **şifrelenmez**, güvenli bir yerde sakla.
-- Arşiv klasörü silinirse kayıtlar da silinir. Uygulamayı kaldırmadan önce yedek al.
+- The app keeps a copy of every PDF you open. The file on your disk does not change.
+- Your PDFs are never sent anywhere. The only network request the app makes by itself is reading the latest version from GitHub, on macOS.
+- PDF passwords are not saved. Backup files are **not encrypted**, so keep them somewhere safe.
+- Deleting the archive folder deletes your data. Make a backup before removing the app.
 
-| Sistem | Arşiv klasörü |
+| System | Archive folder |
 | --- | --- |
 | macOS | `~/Library/WebKit/com.alorak.alpdf` |
 | Linux | `~/.local/share/com.alorak.alpdf` |
 | Windows | `%LOCALAPPDATA%\com.alorak.alpdf` |
 
-## Sınırlar
+## Limits
 
-- OCR yoktur, PDF'nin içeriği düzenlenemez. Vurgular ve yer imleri PDF dosyasına yazılmaz.
-- Parola korumalı PDF'lerin sayfaları yeni bir PDF'ye aktarılamaz.
-- En fazla 20 çanta; çanta başına 20 workspace; workspace başına 100 yer imi ve başka PDF'lerden 100 sayfa.
+- No OCR, and the contents of a PDF cannot be edited. Highlights and bookmarks are not written into the PDF file.
+- Pages of password-protected PDFs cannot be exported to a new PDF.
+- On Windows some menu shortcuts, such as <kbd>Ctrl+Shift+L</kbd>, do not work yet; use the menu instead.
+- Up to 20 collections, 20 workspaces per collection, and 100 bookmarks and 100 pages from other PDFs per workspace.
 
-## Geliştirme
+## Development
 
-Node.js 22+, kararlı Rust sürümü ve [Tauri'nin sistem gereksinimleri](https://v2.tauri.app/start/prerequisites/) gerekir.
+You need Node.js 22+, stable Rust and [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 git clone https://github.com/alorak/alpdf
 cd alpdf
-npm run setup    # web alt modülünü ve bağımlılıkları kurar
-npm run dev      # uygulamayı geliştirme modunda açar
-npm run build    # çalıştığı sistemin paketlerini üretir
+npm run setup    # installs the web submodule and dependencies
+npm run dev      # opens the app in development mode
+npm run build    # builds the packages for your system
 ```
 
-Testler, kod yapısı, paket üretme ve sürüm yayımlama: [docs/gelistirme.md](docs/gelistirme.md)
+Tests, code structure, packaging and releases: [docs/gelistirme.md](docs/gelistirme.md) (in Turkish)
 
-## Lisans
+## License
 
-[MIT](LICENSE) © 2026 Ali Orhun Akkirman. [Tauri](https://tauri.app), [PDF.js](https://github.com/mozilla/pdf.js) ve [pdf-lib](https://github.com/Hopding/pdf-lib) ile geliştirildi.
+[MIT](LICENSE) © 2026 Ali Orhun Akkirman. Built with [Tauri](https://tauri.app), [PDF.js](https://github.com/mozilla/pdf.js) and [pdf-lib](https://github.com/Hopding/pdf-lib).
