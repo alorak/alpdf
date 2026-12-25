@@ -13,6 +13,11 @@ shot() {
   echo "screen $1: $(cat "smoke/$1.txt")"
 }
 
+node --input-type=module -e '
+  import { createPdfFixture } from "./web/tests/helpers/pdf-fixtures.mjs";
+  import { writeFileSync } from "node:fs";
+  writeFileSync("smoke/first.pdf", createPdfFixture(3, { prefix: "FIRST" }));
+'
 npx tauri signer generate --ci -p "" -w "$work/key" >/dev/null
 export ALPDF_UPDATER_PUBKEY ALPDF_UPDATER_ENDPOINT="http://127.0.0.1:$port/latest.json"
 ALPDF_UPDATER_PUBKEY=$(cat "$work/key.pub")
@@ -22,7 +27,7 @@ bundle=src-tauri/target/debug/bundle/macos
 
 npx tauri build --debug --bundles app --config '{"version":"0.0.1"}'
 rm -rf "$installed"; ditto "$bundle/alpdf.app" "$installed"
-npx tauri build --debug --bundles app --config '{"version":"9.9.9","bundle":{"createUpdaterArtifacts":true}}'
+npx tauri build --debug --bundles app --config "$(bash scripts/updater-config.sh 9.9.9)"
 cp "$bundle/alpdf.app.tar.gz" "$work/"
 echo "Test release notes" > "$work/notes"
 node scripts/latest-json.mjs 9.9.9 "http://127.0.0.1:$port/alpdf.app.tar.gz" "$bundle/alpdf.app.tar.gz.sig" "$work/notes" > "$work/latest.json"
