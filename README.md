@@ -19,7 +19,7 @@ alpdf is the desktop version of the [alorak/pdf](https://github.com/alorak/pdf) 
 
 ## Features
 
-- Vertical or horizontal reading, search, table of contents, thumbnails and presentation mode
+- Vertical, horizontal or two-page reading, search, table of contents, thumbnails and presentation mode
 - Bookmarks, text highlights and a remembered reading position
 - A separate **workspace** for every PDF, grouped into **collections**
 - Build a new PDF from pages of different PDFs
@@ -28,6 +28,10 @@ alpdf is the desktop version of the [alorak/pdf](https://github.com/alorak/pdf) 
 - Open PDFs from the file manager with **Open With**
 - Reach your last 5 PDFs and last 5 bookmarks from the tray icon
 - Back up and restore the whole archive as a single file
+
+<p align="center">
+  <img src="docs/images/features-en.png" width="860" alt="Four screens of alpdf: the library with PDF previews, two pages side by side, bookmarks and highlights, and search in the dark theme">
+</p>
 
 ## Installation
 

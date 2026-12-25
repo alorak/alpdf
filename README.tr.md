@@ -19,7 +19,7 @@
 
 ## Özellikler
 
-- Dikey veya yatay okuma, belge içinde arama, içindekiler, küçük resimler ve sunum modu
+- Dikey, yatay veya iki sayfa yan yana okuma, belge içinde arama, içindekiler, küçük resimler ve sunum modu
 - Yer imleri, metin vurguları ve kaldığın sayfayı hatırlama
 - Her PDF için ayrı **çalışma alanı**, bunları gruplamak için **çalışma çantaları**
 - Farklı PDF'lerden sayfa seçip yeni bir PDF oluşturma
@@ -28,6 +28,10 @@
 - PDF'leri dosya yöneticisinden **Birlikte Aç** ile açma
 - Sistem simgesinden son 5 PDF'ye ve son 5 yer imine ulaşma
 - Bütün arşivi tek dosyaya yedekleme ve geri yükleme
+
+<p align="center">
+  <img src="docs/images/features-tr.png" width="860" alt="alpdf'ten dört ekran: PDF önizlemeleriyle Kitaplık, iki sayfa yan yana görünüm, yer imleri ve vurgular, koyu temada arama">
+</p>
 
 ## Kurulum
 
