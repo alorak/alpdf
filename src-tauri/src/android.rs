@@ -1,7 +1,7 @@
 //! The start of the Android app and what works differently there: files are
 //! addresses that belong to other apps, and printing goes through the system.
 
-use std::{fs, path::Path};
+use std::path::Path;
 
 use alpdf_android::HostExt;
 use serde_json::Value;
@@ -59,8 +59,12 @@ pub fn start() {
 fn open(app: &AppHandle, urls: Vec<Url>) {
     let mut added = false;
     for url in urls.into_iter().filter(|url| url.scheme() == "content") {
-        let Ok(about) = app.host().describe(url.as_str()) else {
-            continue;
+        let about = match app.host().describe(url.as_str()) {
+            Ok(about) => about,
+            Err(error) => {
+                eprintln!("A file from another app is not readable: {error}");
+                continue;
+            }
         };
         if about.already_opened || !about.is_pdf() {
             continue;
@@ -83,14 +87,9 @@ fn open(app: &AppHandle, urls: Vec<Url>) {
 /// Copy a completed file to the place the user has chosen.
 pub fn deliver(app: &AppHandle, staged: &Path, target: Option<&FilePath>) -> Result<(), String> {
     let target = target.ok_or(t("The file being saved was not found."))?;
-    let mut options = OpenOptions::new();
-    options.write(true).truncate(true);
-    let copy = || {
-        let mut output = app.fs().open(target.clone(), options)?;
-        std::io::copy(&mut fs::File::open(staged)?, &mut output)?;
-        output.sync_all()
-    };
-    copy().map_err(|error: std::io::Error| fill("The file could not be written: {0}", &[&error]))
+    app.host()
+        .deliver(staged, &target.to_string())
+        .map_err(|error| fill("The file could not be written: {0}", &[&error]))
 }
 
 /// Android cannot print a PDF it has no password for.

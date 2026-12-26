@@ -29,12 +29,19 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+import java.io.IOException
 import kotlin.concurrent.thread
 
 private const val STATE_KEY = "alpdf"
 
 @InvokeArg
 class DescribeArgs {
+    lateinit var uri: String
+}
+
+@InvokeArg
+class DeliverArgs {
+    lateinit var path: String
     lateinit var uri: String
 }
 
@@ -115,6 +122,25 @@ class HostPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.resolve(result)
         } catch (error: Exception) {
             invoke.reject(error.message ?: "The file could not be described")
+        }
+    }
+
+    /**
+     * Rust could write to the address too, but only with a descriptor that Android
+     * has let go of. Other apps then see the file with the size it had before: 0 B.
+     */
+    @Command
+    fun deliver(invoke: Invoke) {
+        val args = invoke.parseArgs(DeliverArgs::class.java)
+        thread {
+            try {
+                val output = activity.contentResolver.openOutputStream(Uri.parse(args.uri), "wt")
+                    ?: throw IOException("The chosen place cannot be written to")
+                output.use { File(args.path).inputStream().use { input -> input.copyTo(it) } }
+                invoke.resolve()
+            } catch (error: Exception) {
+                invoke.reject(error.message ?: "The chosen place cannot be written to")
+            }
         }
     }
 

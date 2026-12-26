@@ -67,6 +67,12 @@ impl Host {
         self.call("describe", json!({ "uri": uri }))
     }
 
+    /// Copy a file to the address the user has chosen.
+    pub fn deliver(&self, file: &Path, uri: &str) -> Result<(), String> {
+        self.call::<Value>("deliver", json!({ "path": file, "uri": uri }))
+            .map(drop)
+    }
+
     pub fn print(&self, file: &Path, name: &str) -> Result<(), String> {
         self.call::<Value>("print", json!({ "path": file, "name": name }))
             .map(drop)
