@@ -1,0 +1,27 @@
+alpdf, belgelerini telefonunda tutan sade bir PDF okuyucudur. Hesap açman gerekmez; reklam ve izleme yoktur, PDF'lerin hiçbir yere yüklenmez.
+
+OKU
+• Dikey, yatay veya iki sayfa yan yana görünüm ve sunum modu
+• İki parmakla yakınlaştırma, belgede arama, içindekiler ve sayfa önizlemeleri
+• 100 MB'tan büyük taranmış PDF'leri de açar
+• Parola korumalı PDF'ler
+• Koyu tema
+
+KALDIĞIN YERİ KAYBETME
+• Yer imleri ve metin vurguları
+• Her PDF kaldığın sayfada açılır
+
+DÜZENLİ TUT
+• Her PDF için ayrı çalışma alanı, bunları gruplayan çalışma çantaları
+• Farklı PDF'lerin sayfalarından yeni PDF oluşturma
+• Tüm arşivi tek dosyada yedekleme ve geri yükleme
+
+DİĞER UYGULAMALARLA ÇALIŞIR
+• Dosyalar, e-posta ve mesajlardan "Birlikte aç" veya "Paylaş" ile PDF açma
+• Android üzerinden yazdırma
+
+alpdf açtığın PDF'lerin bir kopyasını saklar; asıl dosya taşınsa da okumaya devam edersin. Uygulamayı kaldırınca bu kopyalar da silinir, önce yedek al. Yedek dosyaları şifreli değildir. Parola korumalı PDF'ler yazdırılamaz.
+
+Diller: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca ve İtalyanca.
+
+alpdf açık kaynaklıdır: https://github.com/alorak/alpdf
