@@ -9,6 +9,7 @@
 /* The app protects its archive by itself. */
 #libraryPersist { display: none; }
 
-/* Two shades of white in the name; the light theme keeps one colour. */
+/* "pdf" in a soft version of the red that PDF icons have. */
+.brand-pdf { color: #c5524c; }
 :root[data-theme="dark"] .brand-al { color: #fff; }
-:root[data-theme="dark"] .brand-pdf { color: var(--text-2); }
+:root[data-theme="dark"] .brand-pdf { color: #e0817c; }
