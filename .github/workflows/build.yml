@@ -14,6 +14,10 @@ on:
         description: "Yalnızca Android deneme paketi (.apk) üret"
         type: boolean
         default: false
+      play:
+        description: "Yalnızca Google Play paketi (.aab) üret"
+        type: boolean
+        default: false
       runner:
         description: "Makine (Apple Silicon kuyruğu doluysa intel seç; .dmg yine Apple Silicon içindir, testler çalışmaz)"
         type: choice
@@ -25,13 +29,13 @@ permissions:
 
 concurrency:
   # A newer request for the same branch replaces the older one.
-  group: ${{ inputs.android && 'android' || 'desktop' }}-${{ github.ref }}-${{ github.event_name }}
+  group: ${{ inputs.play && 'play' || inputs.android && 'android' || 'desktop' }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: build
-    if: ${{ !inputs.android }}
+    if: ${{ !inputs.android && !inputs.play }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
@@ -109,7 +113,7 @@ jobs:
           if-no-files-found: ignore
 
   linux:
-    if: ${{ !inputs.only_dmg && !inputs.android }}
+    if: ${{ !inputs.only_dmg && !inputs.android && !inputs.play }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -170,7 +174,7 @@ jobs:
           if-no-files-found: ignore
 
   windows:
-    if: ${{ !inputs.only_dmg && !inputs.android }}
+    if: ${{ !inputs.only_dmg && !inputs.android && !inputs.play }}
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
@@ -225,10 +229,10 @@ jobs:
           path: smoke/*.png
           if-no-files-found: ignore
 
-  # A package to try on a phone. It is not published and has its own name, so
-  # that it never stands in the way of the app from Google Play.
+  # A package to try on a phone, which has its own name so that it never stands in
+  # the way of the app from Google Play, or the package to upload to Google Play.
   android:
-    if: ${{ inputs.android }}
+    if: ${{ inputs.android || inputs.play }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -254,12 +258,15 @@ jobs:
           key: android-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund --prefix web
-      - name: Build apk
-        run: bash scripts/android-trial.sh
+      - name: Build package
+        env:
+          ANDROID_UPLOAD_KEY: ${{ inputs.play && secrets.ANDROID_UPLOAD_KEY || '' }}
+          ANDROID_UPLOAD_PASSWORD: ${{ inputs.play && secrets.ANDROID_UPLOAD_PASSWORD || '' }}
+        run: bash scripts/android.sh ${{ inputs.play && 'play' || 'trial' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: alpdf-android
+          name: ${{ inputs.play && 'alpdf-play' || 'alpdf-android' }}
           path: |
             out/*
             src-tauri/Cargo.lock

@@ -66,7 +66,21 @@ Apple Silicon makineleri doluysa `macos-15-intel` seç; üretilen paket yine App
 - Uygulama "alpdf Deneme" adıyla kurulur ve yayımlanmaz. Kimliği farklı olduğu için ileride Google Play'den kurulacak alpdf ile çakışmaz.
 - Her paket geçici bir anahtarla imzalanır. Yenisini kurmadan önce eskisini kaldırmak gerekir, bu arşivi de siler; önce yedek al.
 - Paket USB hata ayıklaması açık bir telefonda `chrome://inspect` ile incelenebilir.
-- `src-tauri/gen/` her derlemede yeniden üretilir, repoya eklenmez. Paketi `scripts/android-trial.sh` hazırlar.
+- `src-tauri/gen/` her derlemede yeniden üretilir, repoya eklenmez. Paketi `scripts/android.sh` hazırlar.
+
+## Google Play paketi
+
+**Actions → Desktop app → Run workflow** içinde **Yalnızca Google Play paketi (.aab) üret** kutusunu işaretle. `alpdf-play` dosyasındaki `alpdf-play.aab` Play Console'a yüklenir; `alpdf-play-test.apk` aynı uygulamanın telefonda denenecek hâlidir.
+
+Play yalnızca imzalı paketi kabul eder. Yükleme anahtarını bir kez kendi bilgisayarında oluştur:
+
+```bash
+bash scripts/android-upload-key.sh
+```
+
+- Anahtar `~/.tauri/alpdf-play-upload.jks` dosyasına ve GitHub secret'larına yazılır. Dosyayı ve parolayı yedekle, repoya ekleme.
+- Sürüm kodu Actions çalışma numarasından gelir, bu yüzden her yüklemede büyür.
+- Mağaza metinleri ve görselleri `store/` klasöründedir; gizlilik metni `PRIVACY.md`.
 
 ## Güncelleme anahtarı (bir kez)
 
