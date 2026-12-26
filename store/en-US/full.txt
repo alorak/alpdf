@@ -1,0 +1,27 @@
+alpdf is a simple PDF reader that keeps your documents on your phone. There is no account, no ads and no tracking, and your PDFs are never uploaded.
+
+READ
+• Vertical, horizontal or two-page view, and a presentation mode
+• Pinch to zoom, search in the document, table of contents and thumbnails
+• Opens large scanned PDFs, also over 100 MB
+• Password-protected PDFs
+• Dark theme
+
+KEEP YOUR PLACE
+• Bookmarks and text highlights
+• Every PDF opens on the page where you left it
+
+STAY ORGANIZED
+• A separate workspace for every PDF, grouped into collections
+• Build a new PDF from pages of different PDFs
+• Back up and restore everything as a single file
+
+WORKS WITH YOUR OTHER APPS
+• Open PDFs with "Open with" or "Share" from your files, mail and messages
+• Print through Android
+
+alpdf keeps its own copy of the PDFs you open, so they stay readable when the original is moved. Removing the app also removes these copies: make a backup first. Backup files are not encrypted. Password-protected PDFs cannot be printed.
+
+Languages: English, Turkish, German, Spanish, French and Italian.
+
+alpdf is open source: https://github.com/alorak/alpdf
