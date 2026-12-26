@@ -26,12 +26,14 @@ const ENDPOINT: Option<&str> = option_env!("ALPDF_UPDATER_ENDPOINT");
 const RELEASES: &str = "https://github.com/alorak/alpdf/releases/latest/download/latest.json";
 const DOWNLOAD_PAGE: &str = "https://github.com/alorak/alpdf/releases/latest";
 
-/// Releases only carry a self-installing archive for the Mac. Elsewhere the
-/// app says that there is a new version and opens the download page.
-const INSTALLS_ITSELF: bool = cfg!(target_os = "macos");
-/// The version in latest.json counts for every system, but the updater refuses
-/// a release that does not list its own; there it is asked for this entry.
+/// Every release lists the Mac. Releases made before Windows and Linux could
+/// update themselves list nothing else, and neither does a release built
+/// without the update key; there the app only says that there is a new version
+/// and opens the download page.
 const LISTED_TARGET: &str = "darwin-aarch64";
+/// Time for the page to store the reading position before the installer runs.
+/// On Windows the installer ends this process at once.
+const SAVE_BEFORE_INSTALL: Duration = Duration::from_millis(1500);
 
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const CHECK_EVERY: Duration = Duration::from_secs(12 * 60 * 60);
@@ -125,16 +127,27 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
         ),
         accepted: true,
     };
-    let endpoint = configured(ENDPOINT).unwrap_or(RELEASES);
-    let mut builder = app.updater_builder();
-    if !INSTALLS_ITSELF {
-        builder = builder.target(LISTED_TARGET);
-    }
-    let updater = builder
-        .endpoints(vec![Url::parse(endpoint).expect("valid update address")])
-        .and_then(|builder| builder.build())
-        .map_err(before)?;
-    let Some(update) = block_on(updater.check()).map_err(before)? else {
+    let endpoint =
+        Url::parse(configured(ENDPOINT).unwrap_or(RELEASES)).expect("valid update address");
+    let updater = |target: Option<&str>| {
+        let mut builder = app.updater_builder();
+        if let Some(target) = target {
+            builder = builder.target(target);
+        }
+        builder
+            .endpoints(vec![endpoint.clone()])
+            .and_then(|builder| builder.build())
+    };
+    let checked = block_on(updater(None).map_err(before)?.check());
+    let (found, installable) = match checked {
+        Err(tauri_plugin_updater::Error::TargetNotFound(_))
+        | Err(tauri_plugin_updater::Error::TargetsNotFound(_)) => {
+            let listed = block_on(updater(Some(LISTED_TARGET)).map_err(before)?.check());
+            (listed.map_err(before)?, false)
+        }
+        other => (other.map_err(before)?, true),
+    };
+    let Some(update) = found else {
         if manual {
             let version = &app.package_info().version;
             let text = fill("You have the latest version ({0}).", &[version]);
@@ -151,10 +164,10 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
     if !manual && state.postponed.lock().unwrap().as_deref() == Some(&update.version) {
         return Ok(());
     }
-    if !INSTALLS_ITSELF {
+    if !installable {
         return offer_download(app, manual, &update);
     }
-    if std::env::current_exe().is_ok_and(|path| !is_installed(&path)) {
+    if cfg!(target_os = "macos") && std::env::current_exe().is_ok_and(|path| !is_installed(&path)) {
         let text = t("There is a new version, but alpdf cannot be updated where it is now. Move alpdf to the Applications folder and open it again.");
         return Err(Problem {
             text: text.into(),
@@ -195,6 +208,9 @@ fn run(app: &AppHandle, manual: bool) -> Result<(), Problem> {
         || {},
     ))
     .map_err(after)?;
+    host_action(app, "flush", Value::Null);
+    std::thread::sleep(SAVE_BEFORE_INSTALL);
+    // Linux asks for the password of the computer to install a deb or rpm package.
     update.install(bytes).map_err(after)?;
     restart(app);
     Ok(())

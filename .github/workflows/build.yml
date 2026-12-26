@@ -39,11 +39,11 @@ jobs:
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
       - name: Rust for Apple Silicon
@@ -51,7 +51,7 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
           rustup target add aarch64-apple-darwin
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -75,19 +75,7 @@ jobs:
           # The private half exists only while a version tag is built.
           TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
-        run: |
-          options=(--target aarch64-apple-darwin)
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version=$(node -p 'require("./package.json").version')
-            [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
-            if [[ -n "$ALPDF_UPDATER_PUBKEY" ]]; then
-              [[ -n "$TAURI_SIGNING_PRIVATE_KEY" ]] || { echo "The TAURI_SIGNING_PRIVATE_KEY secret is missing"; exit 1; }
-              options+=(--config "$(bash scripts/updater-config.sh "$version")")
-            else
-              echo "::warning::ALPDF_UPDATER_PUBKEY is not set; this release cannot update itself."
-            fi
-          fi
-          npm run build -- "${options[@]}"
+        run: bash scripts/build.sh --target aarch64-apple-darwin
       - name: Launch the app and open a PDF the way Finder does
         if: ${{ !inputs.only_dmg && runner.arch == 'ARM64' }}
         run: bash scripts/smoke-macos.sh
@@ -97,7 +85,7 @@ jobs:
           cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg out/
           cp src-tauri/target/aarch64-apple-darwin/release/bundle/macos/alpdf.app.tar.gz* out/ 2>/dev/null || true
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: alpdf-dmg
           path: out/*
@@ -105,7 +93,7 @@ jobs:
       - name: Update an installed older version
         if: ${{ !inputs.only_dmg }}
         run: bash scripts/update-macos.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: smoke-screenshots
@@ -117,11 +105,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
       - name: Rust
@@ -133,7 +121,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             patchelf rpm xdg-utils xvfb openbox wmctrl xdotool imagemagick dbus
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -149,9 +137,12 @@ jobs:
           cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build deb, rpm and AppImage
         env:
-          # Turns on the notice about new versions.
+          # Public half of the update key; without it the app has no update check.
           ALPDF_UPDATER_PUBKEY: ${{ vars.ALPDF_UPDATER_PUBKEY }}
-        run: npm run build
+          # The private half exists only while a version tag is built.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: bash scripts/build.sh
       - name: Install the deb, launch it and open PDFs
         run: |
           sudo apt-get install -y ./src-tauri/target/release/bundle/deb/*.deb
@@ -160,13 +151,15 @@ jobs:
         run: |
           mkdir out
           cp src-tauri/target/release/bundle/{deb/*.deb,rpm/*.rpm,appimage/*.AppImage} out/
+          # Signatures for the in-app updater, made only for a version tag.
+          cp src-tauri/target/release/bundle/{deb,rpm,appimage}/*.sig out/ 2>/dev/null || true
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: alpdf-linux
           path: out/*
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: smoke-screenshots-linux
@@ -178,18 +171,18 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -204,10 +197,14 @@ jobs:
           mkdir -p dist
           cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build setup
+        shell: bash
         env:
-          # Turns on the notice about new versions.
+          # Public half of the update key; without it the app has no update check.
           ALPDF_UPDATER_PUBKEY: ${{ vars.ALPDF_UPDATER_PUBKEY }}
-        run: npm run build
+          # The private half exists only while a version tag is built.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: bash scripts/build.sh
       - name: Install, launch and open PDFs
         shell: pwsh
         run: ./scripts/smoke-windows.ps1
@@ -216,13 +213,15 @@ jobs:
         run: |
           mkdir out
           cp src-tauri/target/release/bundle/nsis/*-setup.exe out/
+          # The signature for the in-app updater, made only for a version tag.
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe.sig out/ 2>/dev/null || true
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: alpdf-windows
           path: out/*
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: smoke-screenshots-windows
@@ -236,11 +235,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: true
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
       - name: Rust for Android
@@ -248,7 +247,7 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup default stable
           rustup target add aarch64-linux-android
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -263,7 +262,7 @@ jobs:
           ANDROID_UPLOAD_KEY: ${{ inputs.play && secrets.ANDROID_UPLOAD_KEY || '' }}
           ANDROID_UPLOAD_PASSWORD: ${{ inputs.play && secrets.ANDROID_UPLOAD_PASSWORD || '' }}
         run: bash scripts/android.sh ${{ inputs.play && 'play' || 'trial' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: ${{ inputs.play && 'alpdf-play' || 'alpdf-android' }}
@@ -279,18 +278,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: alpdf-dmg
           path: out
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: alpdf-linux
           path: out
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: alpdf-windows
           path: out
@@ -302,8 +301,8 @@ jobs:
           # upload everything to a draft first.
           gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "alpdf $GITHUB_REF_NAME" --generate-notes --draft
           if [ -f out/alpdf.app.tar.gz.sig ]; then
-            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/alpdf.app.tar.gz"
-            node scripts/latest-json.mjs "${GITHUB_REF_NAME#v}" "$url" out/alpdf.app.tar.gz.sig > latest.json
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+            node scripts/latest-json.mjs "${GITHUB_REF_NAME#v}" "$url" out > latest.json
             gh release upload "$GITHUB_REF_NAME" latest.json --repo "$GITHUB_REPOSITORY"
           fi
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest --repo "$GITHUB_REPOSITORY"

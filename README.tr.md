@@ -43,7 +43,7 @@ Paketi [Releases](https://github.com/alorak/alpdf/releases) sayfasından indir.
 | **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | `.AppImage` dosyasına önce çalıştırma izni ver: `chmod +x alpdf_*.AppImage`. GNOME'da sistem simgesi için AppIndicator eklentisi gerekir |
 | **Windows** x86_64 | `-setup.exe` | Paket imzasız olduğu için SmartScreen uyarı gösterebilir |
 
-macOS'te yeni sürüm, onay verirsen kendiliğinden kurulur. Linux ve Windows'ta alpdf yeni sürümü haber verir ve indirme sayfasını açar. Dilediğinde kendin de bakabilirsin: **Yardım → Hakkında → Güncellemeleri denetle**.
+Yeni sürüm, onay verirsen kendiliğinden kurulur. Linux'ta deb veya rpm paketinin kurulumu bilgisayarın parolasını ister. Dilediğinde kendin de bakabilirsin: **Yardım → Hakkında → Güncellemeleri denetle**.
 
 ## Kullanım
 

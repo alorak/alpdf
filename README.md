@@ -43,7 +43,7 @@ Download the package from [Releases](https://github.com/alorak/alpdf/releases).
 | **Linux** x86_64 | `.deb`, `.rpm`, `.AppImage` | Make the `.AppImage` executable first: `chmod +x alpdf_*.AppImage`. GNOME needs the AppIndicator extension to show the tray icon |
 | **Windows** x86_64 | `-setup.exe` | The package is unsigned, so SmartScreen may show a warning |
 
-On macOS, new versions install themselves after you confirm. On Linux and Windows, alpdf tells you when there is a new version and opens its download page. You can also check yourself: **Help → About → Check for updates**.
+New versions install themselves after you confirm. On Linux, installing a deb or rpm package asks for your computer's password. You can also check yourself: **Help → About → Check for updates**.
 
 ## Usage
 
