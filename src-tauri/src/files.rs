@@ -10,18 +10,17 @@ use std::{
 };
 
 use serde::Serialize;
+#[cfg(desktop)]
 use serde_json::Value;
 use tauri::{
     ipc::{InvokeBody, Request, Response},
-    AppHandle, Manager, State, WebviewWindow,
+    AppHandle, Manager, State,
 };
 use tauri_plugin_dialog::DialogExt;
 
-use crate::{
-    host_action,
-    language::{fill, t},
-    show_window,
-};
+use crate::language::{fill, t};
+#[cfg(desktop)]
+use crate::{host_action, show_window};
 
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -36,7 +35,21 @@ fn next_id() -> u32 {
 #[derive(Default)]
 pub struct OpenedFiles {
     waiting: Mutex<Vec<OpenedFile>>,
-    paths: Mutex<HashMap<u32, PathBuf>>,
+    paths: Mutex<HashMap<u32, Source>>,
+}
+
+/// Android names files by address and only lets the app open them right away.
+#[cfg(desktop)]
+type Source = PathBuf;
+#[cfg(target_os = "android")]
+type Source = File;
+
+impl OpenedFiles {
+    pub fn add(&self, name: String, source: Source) {
+        let id = next_id();
+        self.paths.lock().unwrap().insert(id, source);
+        self.waiting.lock().unwrap().push(OpenedFile { id, name });
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -45,6 +58,7 @@ pub struct OpenedFile {
     name: String,
 }
 
+#[cfg(desktop)]
 fn is_pdf(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
@@ -53,6 +67,7 @@ fn is_pdf(path: &Path) -> bool {
 
 /// Files named on the command line. Relative names belong to the folder the
 /// command was run in, which is not the folder of an app that already runs.
+#[cfg(desktop)]
 pub fn from_arguments(
     arguments: impl Iterator<Item = std::ffi::OsString>,
     folder: &Path,
@@ -60,21 +75,16 @@ pub fn from_arguments(
     arguments.map(|argument| folder.join(argument)).collect()
 }
 
+#[cfg(desktop)]
 pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
     let state = app.state::<OpenedFiles>();
     let mut added = false;
     for path in paths.into_iter().filter(|path| is_pdf(path)) {
-        let id = next_id();
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
-        state.paths.lock().unwrap().insert(id, path);
-        state
-            .waiting
-            .lock()
-            .unwrap()
-            .push(OpenedFile { id, name });
+        state.add(name, path);
         added = true;
     }
     if added {
@@ -85,6 +95,7 @@ pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
 
 /// "Open PDF…" from the menu. The page cannot open its own file picker without a
 /// click inside the page, so the panel is native.
+#[cfg(desktop)]
 pub fn pick(app: &AppHandle) {
     show_window(app);
     let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]);
@@ -104,6 +115,7 @@ pub fn take_opened_files(state: State<'_, OpenedFiles>) -> Vec<OpenedFile> {
     std::mem::take(&mut *state.waiting.lock().unwrap())
 }
 
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn read_opened_file(state: State<'_, OpenedFiles>, id: u32) -> Result<Response, String> {
     let path = state
@@ -117,6 +129,28 @@ pub fn read_opened_file(state: State<'_, OpenedFiles>, id: u32) -> Result<Respon
         .map_err(|error| fill("The file could not be read: {0}", &[&error]))
 }
 
+/// The next part of the file; an empty one at its end. A whole large PDF does
+/// not fit into the memory Android grants the native side of an app.
+#[cfg(target_os = "android")]
+#[tauri::command(async)]
+pub fn read_opened_part(state: State<'_, OpenedFiles>, id: u32) -> Result<Response, String> {
+    use std::io::Read;
+    let mut files = state.paths.lock().unwrap();
+    let file = files
+        .get_mut(&id)
+        .ok_or(t("The file is no longer available."))?;
+    let mut part = Vec::new();
+    let read = file.take(PART_BYTES).read_to_end(&mut part);
+    if !matches!(read, Ok(1..)) {
+        files.remove(&id);
+    }
+    read.map(|_| Response::new(part))
+        .map_err(|error| fill("The file could not be read: {0}", &[&error]))
+}
+
+#[cfg(target_os = "android")]
+const PART_BYTES: u64 = 4 * 1024 * 1024;
+
 // ---- Saving --------------------------------------------------------------
 
 /// Files are completed in the cache folder first, so a failed export never
@@ -124,12 +158,18 @@ pub fn read_opened_file(state: State<'_, OpenedFiles>, id: u32) -> Result<Respon
 #[derive(Default)]
 pub struct Saves(Mutex<HashMap<u32, Save>>);
 
-struct Save {
+pub struct Save {
     file: File,
-    staged: PathBuf,
-    target: PathBuf,
+    pub staged: PathBuf,
+    target: Target,
     written: u64,
 }
+
+#[cfg(desktop)]
+type Target = PathBuf;
+/// Nothing is chosen for a file that only goes to the printer.
+#[cfg(target_os = "android")]
+type Target = Option<tauri_plugin_dialog::FilePath>;
 
 fn staging_folder(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
@@ -147,15 +187,14 @@ pub fn remove_stale_saves(app: &AppHandle) {
 #[tauri::command]
 pub async fn save_begin(
     app: AppHandle,
-    window: WebviewWindow,
     state: State<'_, Saves>,
     file_name: String,
 ) -> Result<Option<u32>, String> {
-    let mut dialog = app
-        .dialog()
-        .file()
-        .set_parent(&window)
-        .set_file_name(&file_name);
+    let mut dialog = app.dialog().file().set_file_name(&file_name);
+    #[cfg(desktop)]
+    if let Some(window) = app.get_webview_window(crate::MAIN_WINDOW) {
+        dialog = dialog.set_parent(&window);
+    }
     if let Some(extension) = Path::new(&file_name).extension().and_then(|e| e.to_str()) {
         dialog = dialog.add_filter(extension, &[extension]);
     }
@@ -169,8 +208,15 @@ pub async fn save_begin(
     let Some(target) = chosen else {
         return Ok(None);
     };
+    #[cfg(desktop)]
     let target = target.into_path().map_err(|error| error.to_string())?;
-    let folder = staging_folder(&app)?;
+    #[cfg(target_os = "android")]
+    let target = Some(target);
+    stage(&app, &state, target).map(Some)
+}
+
+pub fn stage(app: &AppHandle, state: &Saves, target: Target) -> Result<u32, String> {
+    let folder = staging_folder(app)?;
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
     let id = next_id();
     let staged = folder.join(id.to_string());
@@ -184,7 +230,7 @@ pub async fn save_begin(
             written: 0,
         },
     );
-    Ok(Some(id))
+    Ok(id)
 }
 
 #[tauri::command(async)]
@@ -198,6 +244,21 @@ pub fn save_write(request: Request<'_>, state: State<'_, Saves>) -> Result<(), S
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err(t("Invalid data to save.").into());
     };
+    append(&state, id, bytes)
+}
+
+/// On Android the page can only send text; plain bytes would become a list of numbers.
+#[cfg(target_os = "android")]
+#[tauri::command(async)]
+pub fn save_write_text(state: State<'_, Saves>, id: u32, data: String) -> Result<(), String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let bytes = STANDARD
+        .decode(data)
+        .map_err(|_| t("Invalid data to save."))?;
+    append(&state, id, &bytes)
+}
+
+fn append(state: &Saves, id: u32, bytes: &[u8]) -> Result<(), String> {
     let mut saves = state.0.lock().unwrap();
     let save = saves
         .get_mut(&id)
@@ -209,26 +270,42 @@ pub fn save_write(request: Request<'_>, state: State<'_, Saves>) -> Result<(), S
     Ok(())
 }
 
+impl Saves {
+    pub fn take(&self, id: u32) -> Result<Save, String> {
+        let save = self.0.lock().unwrap().remove(&id);
+        save.ok_or(t("The file being saved was not found.").into())
+    }
+}
+
 #[tauri::command(async)]
-pub fn save_finish(state: State<'_, Saves>, id: u32, size: u64) -> Result<(), String> {
-    let save = state
-        .0
-        .lock()
-        .unwrap()
-        .remove(&id)
-        .ok_or(t("The file being saved was not found."))?;
-    let result = finish(&save, size);
+pub fn save_finish(
+    app: AppHandle,
+    state: State<'_, Saves>,
+    id: u32,
+    size: u64,
+) -> Result<(), String> {
+    let save = state.take(id)?;
+    #[cfg(desktop)]
+    let (result, _) = (finish(&save, size), app);
+    #[cfg(target_os = "android")]
+    let result = complete(&save, size)
+        .and_then(|()| crate::android::deliver(&app, &save.staged, save.target.as_ref()));
     if save.staged.exists() {
         let _ = fs::remove_file(&save.staged);
     }
     result
 }
 
-fn finish(save: &Save, size: u64) -> Result<(), String> {
+pub fn complete(save: &Save, size: u64) -> Result<(), String> {
     if save.written != size {
         return Err(t("The file was written incompletely; saving was cancelled.").into());
     }
-    save.file.sync_all().map_err(|error| error.to_string())?;
+    save.file.sync_all().map_err(|error| error.to_string())
+}
+
+#[cfg(desktop)]
+fn finish(save: &Save, size: u64) -> Result<(), String> {
+    complete(save, size)?;
     // A rename is not possible onto another disk or a network folder.
     fs::rename(&save.staged, &save.target)
         .or_else(|_| fs::copy(&save.staged, &save.target).map(|_| ()))
@@ -242,7 +319,7 @@ pub fn save_cancel(state: State<'_, Saves>, id: u32) {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, desktop))]
 mod tests {
     use super::*;
 

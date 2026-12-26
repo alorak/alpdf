@@ -4,7 +4,7 @@
 :root.window-buttons .workspace-sidebar { padding-top: 52px; }
 
 /* These two are in the File menu, which every desktop window has. */
-#pdfInfoButton, #printButton { display: none; }
+:root:not(.android) :is(#pdfInfoButton, #printButton) { display: none; }
 
 /* The app protects its archive by itself. */
 #libraryPersist { display: none; }

@@ -8,23 +8,43 @@ import "./titlebar.css";
 // Desktop counterpart of web/src/platform.js; vite.config.js swaps them.
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
+const isAndroid = navigator.userAgent.includes("Android");
 const messageOf = (error) => (typeof error === "string" ? error : error?.message || String(error));
+
+// titlebar.css: phones have no File menu to print from.
+if (isAndroid) document.documentElement.classList.add("android");
+
+/** The base64 text of a blob. Much faster than converting the bytes one by one. */
+const base64 = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(",") + 1));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+
+const writePart = isAndroid
+  ? async (id, part) => invoke("save_write_text", { id, data: await base64(part) })
+  : async (id, part) => invoke("save_write", await part.arrayBuffer(), { headers: { "save-id": String(id) } });
+
+/** Fill a file that was begun natively, then let `finish` complete it. */
+async function writeAll(id, blob, finish) {
+  try {
+    for (let offset = 0; offset < blob.size; offset += CHUNK_BYTES) {
+      await writePart(id, blob.slice(offset, offset + CHUNK_BYTES));
+    }
+    await finish();
+  } catch (error) {
+    await invoke("save_cancel", { id }).catch(() => {});
+    throw new Error(messageOf(error));
+  }
+}
 
 /** Native save panel, then chunked writes so large backups never sit in memory twice. */
 export async function saveFile(blob, fileName) {
   const id = await invoke("save_begin", { fileName }).catch((error) => { throw new Error(messageOf(error)); });
   if (id === null) return false;
-  try {
-    for (let offset = 0; offset < blob.size; offset += CHUNK_BYTES) {
-      const bytes = await blob.slice(offset, offset + CHUNK_BYTES).arrayBuffer();
-      await invoke("save_write", bytes, { headers: { "save-id": String(id) } });
-    }
-    await invoke("save_finish", { id, size: blob.size });
-    return true;
-  } catch (error) {
-    await invoke("save_cancel", { id }).catch(() => {});
-    throw new Error(messageOf(error));
-  }
+  await writeAll(id, blob, () => invoke("save_finish", { id, size: blob.size }));
+  return true;
 }
 
 /** Web links leave the app: they open in the default browser. */
@@ -40,14 +60,22 @@ async function printWithPdfKit({ blob, name, password }) {
     .catch((error) => { throw new Error(messageOf(error)); });
 }
 
+/** The Android print screen, also with the untouched PDF. */
+async function printWithAndroid({ blob, name, password }) {
+  const id = await invoke("print_begin", { locked: password !== null })
+    .catch((error) => { throw new Error(messageOf(error)); });
+  await writeAll(id, blob, () => invoke("print_finish", { id, size: blob.size, name }));
+}
+
 const isMac = navigator.userAgent.includes("Mac OS X");
 const isWindows = navigator.userAgent.includes("Windows");
 
 // Other systems print rendered pages through the web view's own print dialog.
-export const printPdf = isMac ? printWithPdfKit : null;
+export const printPdf = isMac ? printWithPdfKit : isAndroid ? printWithAndroid : null;
 
 /** The window frame and native dialogs follow the theme chosen in the page. */
 export function publishTheme(choice) {
+  if (isAndroid) return; // joinSystemBars() follows the page itself.
   invoke("set_theme", { choice }).catch((error) => console.warn("Window theme failed:", error));
 }
 
@@ -74,11 +102,51 @@ function joinTitleBar() {
   void update();
 }
 
+/** The bars above and below the page take its colour. A presentation hides them. */
+function joinSystemBars() {
+  const root = document.documentElement;
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const paint = () => {
+    // Canvas turns every CSS colour into the #rrggbb that Android understands.
+    const canvas = document.createElement("canvas").getContext("2d");
+    canvas.fillStyle = getComputedStyle(document.querySelector(".topbar")).backgroundColor;
+    canvas.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data;
+    const color = `#${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+    invoke("set_appearance", { dark: red + green + blue < 384, color })
+      .catch((error) => console.warn("System bars failed:", error));
+  };
+  new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  dark.addEventListener("change", () => requestAnimationFrame(paint));
+  paint();
+
+  // The web view ends its own full screen at once, which would end the presentation too.
+  const presentation = document.querySelector("#presentationMode");
+  Object.defineProperty(presentation, "requestFullscreen", { value: null });
+  new MutationObserver(() => {
+    invoke("set_immersive", { on: !presentation.hidden }).catch((error) => console.warn("Full screen failed:", error));
+  }).observe(presentation, { attributes: true, attributeFilter: ["hidden"] });
+}
+
+/** A PDF from another app. Android delivers it in parts, see read_opened_part. */
+async function openedFile({ id, name }) {
+  const parts = [];
+  if (isAndroid) {
+    for (;;) {
+      const part = await invoke("read_opened_part", { id });
+      if (!part.byteLength) break;
+      parts.push(new Blob([part])); // The browser may keep blobs on the disk.
+    }
+  } else parts.push(await invoke("read_opened_file", { id }));
+  return new File(parts, name, { type: "application/pdf" });
+}
+
 /** Menu entries that act on the window or the app instead of the page. */
 const NATIVE_ACTIONS = new Set(["open", "close", "quit", "reload", "fullscreen"]);
 
 let lastRecents = "";
 export function publishRecents(recents) {
+  if (isAndroid) return; // There is no tray.
   const next = JSON.stringify(recents);
   if (next === lastRecents) return;
   lastRecents = next;
@@ -89,13 +157,17 @@ export function connectHost(actions) {
   // The archive must not be cleared to free up space. The web version offers a button for this.
   navigator.storage?.persist?.().catch((error) => console.warn("Storage protection failed:", error));
   if (isMac) joinTitleBar();
+  if (isAndroid) {
+    joinSystemBars();
+    // Android may end an app that is not on the screen without any notice.
+    document.addEventListener("visibilitychange", () => { if (document.hidden) void hostActions.flush(); });
+  }
   // One at a time: selecting several files in Finder delivers them together.
   let queue = Promise.resolve();
   const openPending = () => {
     queue = queue.then(async () => {
-      for (const { id, name } of await invoke("take_opened_files")) {
-        const file = new File([await invoke("read_opened_file", { id })], name, { type: "application/pdf" });
-        await actions.openExternalPdf(file); // Never replaces a PDF that is already there.
+      for (const opened of await invoke("take_opened_files")) {
+        await actions.openExternalPdf(await openedFile(opened)); // Never replaces a PDF that is already there.
       }
     }).catch((error) => console.warn("Opening a file from the system failed:", error));
   };
@@ -126,7 +198,7 @@ export function connectHost(actions) {
     },
   };
   // Ahead of the page, so that every shortcut does what its menu entry does.
-  const menuAction = isWindows ? windowsMenuAction : (event) => (isOpenShortcut(event) ? "open" : null);
+  const menuAction = isAndroid ? () => null : isWindows ? windowsMenuAction : (event) => (isOpenShortcut(event) ? "open" : null);
   window.addEventListener("keydown", (event) => {
     const action = menuAction(event);
     if (!action) return;

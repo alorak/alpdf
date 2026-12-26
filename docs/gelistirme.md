@@ -24,7 +24,9 @@
 | `src/platform.js` | Arayüz ile Rust arasındaki köprü. `vite.config.js` derlemede web sürümünün aynı adlı modülünün yerine bunu koyar. |
 | `src/shortcuts.js` | Windows'ta sayfa odaktayken menü kısayollarını tanır. Kısayolu değiştirirken `menu.rs` ile birlikte güncelle. |
 | `src/about.js` | Yardım → Hakkında penceresi ve altı dildeki metni |
-| `src-tauri/src/lib.rs` | Pencere, çıkış ve sayfa süreci kapandığında toparlanma |
+| `src-tauri/src/desktop.rs` | Masaüstü uygulamasının başlangıcı: pencere, çıkış ve sayfa süreci kapandığında toparlanma |
+| `src-tauri/src/android.rs` | Android uygulamasının başlangıcı; başka uygulamalardan dosya açma, kaydetme ve yazdırma |
+| `src-tauri/android/` | Yalnızca Kotlin'den ulaşılabilenler: yazdırma ekranı, sistem çubukları, dosya adı. Android'in Drive yedeğini de kapatır. |
 | `src-tauri/src/files.rs` | Dosya açma ve kaydetme |
 | `src-tauri/src/menu.rs`, `tray.rs` | Uygulama menüsü ve sistem simgesi |
 | `src-tauri/src/language.rs` | Menü, bildirim ve hata metinlerinin altı dildeki karşılıkları. Dili arayüz belirler. |
@@ -56,6 +58,15 @@ Commit ve PR'larda otomatik derleme veya test çalışmaz. Paket gerektiğinde G
 - **`only_dmg` seçimi kaldırılırsa:** macOS, Linux ve Windows paketlerini üretir ve üçünü de dener. Büyük değişikliklerden önce bunu çalıştır.
 
 Apple Silicon makineleri doluysa `macos-15-intel` seç; üretilen paket yine Apple Silicon içindir. Bu paketler kullanıcılara güncelleme olarak gitmez.
+
+## Android deneme paketi
+
+**Actions → Desktop app → Run workflow** içinde dalı seç, **Yalnızca Android deneme paketi** kutusunu işaretle. Bitince `alpdf-android` dosyasındaki `alpdf-deneme.apk` telefona kurulur (Android 7 ve üstü, 64 bit).
+
+- Uygulama "alpdf Deneme" adıyla kurulur ve yayımlanmaz. Kimliği farklı olduğu için ileride Google Play'den kurulacak alpdf ile çakışmaz.
+- Her paket geçici bir anahtarla imzalanır. Yenisini kurmadan önce eskisini kaldırmak gerekir, bu arşivi de siler; önce yedek al.
+- Paket USB hata ayıklaması açık bir telefonda `chrome://inspect` ile incelenebilir.
+- `src-tauri/gen/` her derlemede yeniden üretilir, repoya eklenmez. Paketi `scripts/android-trial.sh` hazırlar.
 
 ## Güncelleme anahtarı (bir kez)
 

@@ -10,6 +10,10 @@ on:
         description: "Yalnızca .dmg üret (testleri, Linux ve Windows paketlerini atla)"
         type: boolean
         default: true
+      android:
+        description: "Yalnızca Android deneme paketi (.apk) üret"
+        type: boolean
+        default: false
       runner:
         description: "Makine (Apple Silicon kuyruğu doluysa intel seç; .dmg yine Apple Silicon içindir, testler çalışmaz)"
         type: choice
@@ -21,12 +25,13 @@ permissions:
 
 concurrency:
   # A newer request for the same branch replaces the older one.
-  group: desktop-${{ github.ref }}-${{ github.event_name }}
+  group: ${{ inputs.android && 'android' || 'desktop' }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: build
+    if: ${{ !inputs.android }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 60
     steps:
@@ -104,7 +109,7 @@ jobs:
           if-no-files-found: ignore
 
   linux:
-    if: ${{ !inputs.only_dmg }}
+    if: ${{ !inputs.only_dmg && !inputs.android }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -165,7 +170,7 @@ jobs:
           if-no-files-found: ignore
 
   windows:
-    if: ${{ !inputs.only_dmg }}
+    if: ${{ !inputs.only_dmg && !inputs.android }}
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
@@ -219,6 +224,46 @@ jobs:
           name: smoke-screenshots-windows
           path: smoke/*.png
           if-no-files-found: ignore
+
+  # A package to try on a phone. It is not published and has its own name, so
+  # that it never stands in the way of the app from Google Play.
+  android:
+    if: ${{ inputs.android }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Rust for Android
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.gradle/caches
+            src-tauri/target
+          key: android-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund --prefix web
+      - name: Build apk
+        run: bash scripts/android-trial.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alpdf-android
+          path: |
+            out/*
+            src-tauri/Cargo.lock
+          if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
