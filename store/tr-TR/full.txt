@@ -12,7 +12,7 @@ KALDIĞIN YERİ KAYBETME
 • Her PDF kaldığın sayfada açılır
 
 DÜZENLİ TUT
-• Her PDF için ayrı çalışma alanı, bunları gruplayan koleksiyonlar
+• Her PDF için ayrı çalışma alanı, bunları gruplayan çalışma çantaları
 • Farklı PDF'lerin sayfalarından yeni PDF oluşturma
 • Tüm arşivi tek dosyada yedekleme ve geri yükleme
 
