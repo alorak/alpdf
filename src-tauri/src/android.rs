@@ -62,7 +62,7 @@ fn open(app: &AppHandle, urls: Vec<Url>) {
         let Ok(about) = app.host().describe(url.as_str()) else {
             continue;
         };
-        if !about.is_pdf() {
+        if about.already_opened || !about.is_pdf() {
             continue;
         }
         let mut options = OpenOptions::new();

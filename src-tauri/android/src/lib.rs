@@ -34,7 +34,10 @@ pub fn init() -> TauriPlugin<Wry> {
 
 /// What the app that owns a file says about it.
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Description {
+    /// It belongs to an earlier start of the app.
+    pub already_opened: bool,
     name: Option<String>,
     mime: Option<String>,
 }

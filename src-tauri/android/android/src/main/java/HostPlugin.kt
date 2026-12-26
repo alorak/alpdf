@@ -2,6 +2,7 @@ package com.alorak.alpdf.host
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -15,6 +16,8 @@ import android.print.PrintManager
 import android.provider.OpenableColumns
 import android.view.View
 import android.webkit.WebView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -27,6 +30,8 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
 import kotlin.concurrent.thread
+
+private const val STATE_KEY = "alpdf"
 
 @InvokeArg
 class DescribeArgs {
@@ -55,6 +60,30 @@ class HostPlugin(private val activity: Activity) : Plugin(activity) {
     private val content: View get() = activity.findViewById(android.R.id.content)
     private val bars get() = WindowCompat.getInsetsController(activity.window, content)
 
+    /**
+     * Android starts an app it has ended with the intent of its first start. The
+     * files in it were opened back then and must not cover what is read now.
+     */
+    private val alreadyOpened = mutableSetOf<Uri>()
+
+    init {
+        val state = (activity as AppCompatActivity).savedStateRegistry
+        val restored = state.consumeRestoredStateForKey(STATE_KEY) != null
+        val fromHistory = activity.intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (restored || fromHistory) alreadyOpened += filesIn(activity.intent)
+        state.registerSavedStateProvider(STATE_KEY) {
+            Bundle().apply { putBoolean("started", true) }
+        }
+    }
+
+    private fun filesIn(intent: Intent): Set<Uri> {
+        val clip = intent.clipData
+        return setOfNotNull(
+            intent.data,
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        ) + (0 until (clip?.itemCount ?: 0)).mapNotNull { clip?.getItemAt(it)?.uri }
+    }
+
     /** The page starts below the status bar and ends above the keyboard. */
     override fun load(webView: WebView) {
         activity.runOnUiThread {
@@ -76,6 +105,8 @@ class HostPlugin(private val activity: Activity) : Plugin(activity) {
         val uri = Uri.parse(invoke.parseArgs(DescribeArgs::class.java).uri)
         val resolver = activity.contentResolver
         val result = JSObject()
+        // Once only: the user may open the same file again.
+        result.put("alreadyOpened", alreadyOpened.remove(uri))
         try {
             result.put("mime", resolver.getType(uri))
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
