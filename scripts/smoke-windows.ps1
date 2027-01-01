@@ -1,10 +1,10 @@
 # Installs the built setup on a real Windows and checks the path a user takes from
-# Explorer: launch -> argument -> page -> PDF.js -> IndexedDB, then a second launch,
+# Explorer: launch -> argument -> page -> PDF.js -> linked file, then a second launch,
 # closing and reopening. Uses the archive of the current user; meant for CI.
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 New-Item -ItemType Directory -Force smoke | Out-Null
-$store = Join-Path $env:LOCALAPPDATA "com.alorak.alpdf"
+$linked = Join-Path $env:APPDATA "com.alorak.alpdf\linked-files.json"
 
 @'
 import { createPdfFixture } from "../web/tests/helpers/pdf-fixtures.mjs";
@@ -24,18 +24,13 @@ function Save-Screen($name) {
     $image.Save((Join-Path $PWD "smoke/$name.png"))
   } catch { Write-Host "no screenshot: $_" }
 }
-function Get-Sha($path) {
-  # WebView2 keeps its files open.
-  $stream = [IO.File]::Open($path, "Open", "Read", "ReadWrite, Delete")
-  try { return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)) } finally { $stream.Dispose() }
-}
+# A PDF opened from the disk stays where it is: the app keeps its path, not a copy.
+# At start the app forgets paths that no workspace uses, so a path that is still
+# there after a restart means its workspace stayed too.
 function Test-Stored($pdf) {
-  $want = Get-Sha (Resolve-Path $pdf).Path
-  $size = (Get-Item $pdf).Length
-  foreach ($file in Get-ChildItem $store -Recurse -File -ErrorAction SilentlyContinue | Where-Object Length -EQ $size) {
-    try { if ((Get-Sha $file.FullName) -eq $want) { return $true } } catch { }
-  }
-  return $false
+  $name = Split-Path $pdf -Leaf
+  if (-not (Test-Path $linked)) { return $false }
+  return (Get-Content $linked -Raw).Contains("\\$name`"")
 }
 function Wait-For($what, $test) {
   foreach ($second in 1..60) {
@@ -43,7 +38,7 @@ function Wait-For($what, $test) {
     Start-Sleep 1
   }
   Save-Screen failure
-  Get-ChildItem $store -Recurse -File -ErrorAction SilentlyContinue | Where-Object FullName -Match "IndexedDB" | ForEach-Object { Write-Host $_.FullName $_.Length }
+  if (Test-Path $linked) { Get-Content $linked -Raw | Write-Host }
   throw "FAILED: $what"
 }
 # Tauri and its plugins own invisible helper windows that Windows reports as
@@ -84,11 +79,11 @@ $exe = Join-Path $env:LOCALAPPDATA "alpdf\alpdf.exe"
 Wait-For "installed" { Test-Path $exe }
 
 Start-Process $exe -ArgumentList "smoke\first.pdf"
-Wait-For "first PDF stored" { Test-Stored smoke/first.pdf }
+Wait-For "first PDF kept" { Test-Stored smoke/first.pdf }
 Start-Sleep 3; Save-Screen first
 # A relative name from another folder reaches the running app.
 Start-Process $exe -ArgumentList "second.pdf" -WorkingDirectory (Resolve-Path smoke).Path
-Wait-For "second PDF stored" { Test-Stored smoke/second.pdf }
+Wait-For "second PDF kept" { Test-Stored smoke/second.pdf }
 if (-not (Test-Stored smoke/first.pdf)) { throw "FAILED: first PDF was replaced" }
 Wait-For "one process with a window" { Test-Window $true }
 Start-Sleep 3; Save-Screen second
@@ -97,8 +92,8 @@ Start-Sleep 3; Save-Screen second
 Wait-For "closing the window ends the app" { (Get-App).Count -eq 0 }
 Start-Process $exe
 Wait-For "the app opens again" { Test-Window $true }
+Start-Sleep 5; Save-Screen reopened
 if (-not ((Test-Stored smoke/first.pdf) -and (Test-Stored smoke/second.pdf))) { throw "FAILED: the PDFs did not stay" }
-Start-Sleep 2; Save-Screen reopened
 
 # Only for looking at: File menu, details, About and the dark theme.
 try {

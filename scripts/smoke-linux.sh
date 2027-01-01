@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the installed package on a virtual screen and checks the path a user takes
-# from the file manager: launch -> argument -> page -> PDF.js -> IndexedDB, then a second
+# from the file manager: launch -> argument -> page -> PDF.js -> linked file, then a second
 # launch, closing, opening it again and quitting. Runs with an archive of its own.
 # Needs: xvfb openbox wmctrl xdotool imagemagick dbus
 set -euo pipefail
@@ -29,12 +29,10 @@ shot() { import -window root "smoke/$1.png" || true; }
 has_text() { [ "$(convert "smoke/$1.png" -crop "170x40+$2+165" +repage -colorspace Gray -threshold 50% -depth 8 gray:- | tr -d '\377' | wc -c)" -gt 50 ]; }
 windows() { xdotool search --onlyvisible --name '^alpdf$' 2>/dev/null | wc -l; }
 processes() { pgrep -xc alpdf || true; }
-stored() {
-  local want hashes
-  want=$(sha256sum "$1" | cut -d" " -f1)
-  hashes=$(find "$store" -type f -exec sha256sum {} + 2>/dev/null) || true
-  [[ "$hashes" == *"$want"* ]]
-}
+# A PDF opened from the disk stays where it is: the app keeps its path, not a copy.
+# At start the app forgets paths that no workspace uses, so a path that is still
+# there after a restart means its workspace stayed too.
+kept() { grep -qF "/$(basename "$1")\"" "$store/linked-files.json" 2>/dev/null; }
 wait_for() {
   local what=$1; shift
   for _ in $(seq 1 60); do
@@ -51,12 +49,12 @@ grep -q '^MimeType=.*application/pdf' /usr/share/applications/alpdf.desktop || f
 openbox >/dev/null 2>&1 &
 sleep 1
 alpdf smoke/first.pdf >smoke/app.log 2>&1 &             # file launches the app
-wait_for "first PDF stored" stored smoke/first.pdf
+wait_for "first PDF kept" kept smoke/first.pdf
 sleep 3; shot first
 # A relative name from another folder reaches the running app.
 (cd smoke && timeout 20 alpdf second.pdf) || fail "second launch did not end"
-wait_for "second PDF stored" stored smoke/second.pdf
-stored smoke/first.pdf || fail "first PDF was replaced"
+wait_for "second PDF kept" kept smoke/second.pdf
+kept smoke/first.pdf || fail "first PDF was replaced"
 sleep 3; shot second
 wait_for "one process" process_count_is 1
 wait_for "one window" window_count_is 1
@@ -66,8 +64,8 @@ wait_for "closing the window ends the app" process_count_is 0
 alpdf >>smoke/app.log 2>&1 &
 wait_for "the app opens again" window_count_is 1
 wait_for "still one process" process_count_is 1
-stored smoke/first.pdf && stored smoke/second.pdf || fail "the PDFs did not stay"
-sleep 2; shot reopened
+sleep 5; shot reopened
+kept smoke/first.pdf && kept smoke/second.pdf || fail "the PDFs did not stay"
 
 wmctrl -a alpdf; sleep 1
 xdotool key F11; sleep 2; shot fullscreen

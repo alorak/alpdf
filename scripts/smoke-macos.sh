@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Starts the built app on a real Mac and checks the path a user takes from Finder:
-# launch -> file event -> page -> PDF.js -> IndexedDB. The stored bytes must match.
+# launch -> file event -> page -> PDF.js -> linked file. The app keeps the path, not a copy.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app="$PWD/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/alpdf.app"
-store="$HOME/Library/WebKit/com.alorak.alpdf"
+linked="$HOME/Library/Application Support/com.alorak.alpdf/linked-files.json"
 mkdir -p smoke
 
 node --input-type=module -e '
@@ -24,13 +24,7 @@ codesign --verify --deep --strict "$app"
 lipo -archs "$app/Contents/MacOS/alpdf"
 plutil -extract CFBundleDocumentTypes json -o - "$app/Contents/Info.plist"; echo
 
-stored() {
-  local want hashes
-  want=$(shasum -a 256 "$1" | cut -d" " -f1)
-  [ -d "$store" ] || return 1
-  hashes=$(find "$store" -name "*.blob" -exec shasum -a 256 {} + 2>/dev/null) || true
-  [[ "$hashes" == *"$want"* ]]
-}
+stored() { grep -qF "/$(basename "$1")\"" "$linked" 2>/dev/null; }
 shot() {
   screencapture -x "smoke/$1.png" || return 0
   swift scripts/screen-text.swift "smoke/$1.png" 2>&1 | tail -1 > "smoke/$1.txt" || true
@@ -43,7 +37,7 @@ wait_stored() {
   done
   echo "not stored: $1"
   shot failure
-  find "$store" -type f 2>/dev/null | head -40
+  cat "$linked" 2>/dev/null; echo
   return 1
 }
 
