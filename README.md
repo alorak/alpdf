@@ -94,9 +94,9 @@ The two archives are separate and do not sync. To move yours, use **Library → 
 
 ## Limits
 
-- No OCR, and the contents of a PDF cannot be edited. Highlights and bookmarks are not written into the PDF file.
+- No OCR, and the contents of a PDF cannot be edited. Highlights and comments go into the PDF only in a copy you save with **File → Save PDF with Notes**; the file you opened does not change.
 - Pages of password-protected PDFs cannot be exported to a new PDF.
-- Up to 20 collections, 20 workspaces per collection, and per workspace 100 bookmarks and highlights in total and 100 pages from other PDFs.
+- Up to 20 collections, 20 workspaces per collection, and per workspace 100 bookmarks, highlights and comments in total and 100 pages from other PDFs. When a collection is full, a PDF you open goes into the next one with room or into a new one.
 
 ## Development
 

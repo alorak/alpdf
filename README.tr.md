@@ -94,9 +94,9 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 ## Sınırlar
 
-- OCR yoktur, PDF'nin içeriği düzenlenemez. Vurgular ve yer imleri PDF dosyasına yazılmaz.
+- OCR yoktur, PDF'nin içeriği düzenlenemez. Vurgular ve yorumlar PDF'e yalnızca **Dosya → Notlarla PDF Kaydet** ile kaydettiğin kopyada yazılır; açtığın dosya değişmez.
 - Parola korumalı PDF'lerin sayfaları yeni bir PDF'ye aktarılamaz.
-- En fazla 20 çanta; çanta başına 20 çalışma alanı; çalışma alanı başına yer imleri ve vurgular toplam 100, başka PDF'lerden 100 sayfa.
+- En fazla 20 çanta; çanta başına 20 çalışma alanı; çalışma alanı başına yer imleri, vurgular ve yorumlar toplam 100, başka PDF'lerden 100 sayfa. Çanta dolunca açtığın PDF yeri olan sonraki çantaya ya da yeni bir çantaya gider.
 
 ## Geliştirme
 
