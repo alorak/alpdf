@@ -173,6 +173,7 @@ mod tests {
             include_str!("links.rs"),
             include_str!("menu.rs"),
             include_str!("print.rs"),
+            include_str!("print/linux.rs"),
             include_str!("print/native.rs"),
             include_str!("tray.rs"),
             include_str!("updates.rs"),
