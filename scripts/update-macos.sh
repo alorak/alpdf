@@ -30,9 +30,9 @@ bundle=src-tauri/target/debug/bundle/macos
 npx tauri build --debug --bundles app --config '{"version":"0.0.1"}'
 rm -rf "$installed"; ditto "$bundle/alpdf.app" "$installed"
 npx tauri build --debug --bundles app --config "$(bash scripts/updater-config.sh 9.9.9)"
-cp "$bundle/alpdf.app.tar.gz" "$work/"
+cp "$bundle/alpdf.app.tar.gz" "$bundle/alpdf.app.tar.gz.sig" "$work/"
 echo "Test release notes" > "$work/notes"
-node scripts/latest-json.mjs 9.9.9 "http://127.0.0.1:$port/alpdf.app.tar.gz" "$bundle/alpdf.app.tar.gz.sig" "$work/notes" > "$work/latest.json"
+node scripts/latest-json.mjs 9.9.9 "http://127.0.0.1:$port" "$work" "$work/notes" > "$work/latest.json"
 rm -f "$work/key"
 (cd "$work" && exec python3 -m http.server "$port" --bind 127.0.0.1 >"$work/http.log" 2>&1) &
 server=$!; trap 'kill $server 2>/dev/null || true; pkill -x alpdf || true' EXIT
