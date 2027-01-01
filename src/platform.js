@@ -52,8 +52,8 @@ export async function openExternalUrl(url) {
   await invoke("open_url", { url });
 }
 
-/** The macOS print panel, with the untouched PDF. */
-async function printWithPdfKit({ blob, name, password }) {
+/** The system print panel with the untouched PDF: PDFKit on macOS, Poppler on Linux. */
+async function printNatively({ blob, name, password }) {
   const headers = { "print-name": encodeURIComponent(name) };
   if (password !== null) headers["print-password"] = encodeURIComponent(password);
   await invoke("print_pdf", await readFileBytes(blob), { headers })
@@ -67,11 +67,50 @@ async function printWithAndroid({ blob, name, password }) {
   await writeAll(id, blob, () => invoke("print_finish", { id, size: blob.size, name }));
 }
 
+/**
+ * Windows: the PDF engine of the web view prints the untouched PDF from a frame
+ * that nobody sees, so text stays sharp. A protected PDF would ask for its
+ * password in that frame, so it is left to the page, which prints it from
+ * rendered pages, and so is a file the engine did not take in time.
+ */
+function printWithWebView({ blob, password }) {
+  if (password !== null) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+    const frame = document.createElement("iframe");
+    frame.className = "print-frame";
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    const cleanup = () => { frame.remove(); URL.revokeObjectURL(url); };
+    const gaveUp = setTimeout(() => { cleanup(); resolve(false); }, 20000);
+    frame.addEventListener("load", () => {
+      // The viewer in the frame draws its first page a moment after the load.
+      setTimeout(() => {
+        clearTimeout(gaveUp);
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (error) {
+          console.warn("The web view could not print the PDF:", error);
+          cleanup();
+          resolve(false);
+          return;
+        }
+        // The dialog needs the frame until it closes, and the window gets the focus back then.
+        window.addEventListener("focus", () => setTimeout(cleanup, 2000), { once: true });
+        resolve(true);
+      }, 1500);
+    }, { once: true });
+    frame.src = url;
+    document.body.append(frame);
+  });
+}
+
 const isMac = navigator.userAgent.includes("Mac OS X");
 const isWindows = navigator.userAgent.includes("Windows");
+const isLinux = navigator.userAgent.includes("Linux") && !isAndroid;
 
-// Other systems print rendered pages through the web view's own print dialog.
-export const printPdf = isMac ? printWithPdfKit : isAndroid ? printWithAndroid : null;
+export const printPdf = isMac || isLinux ? printNatively : isAndroid ? printWithAndroid : isWindows ? printWithWebView : null;
 
 /** The window frame and native dialogs follow the theme chosen in the page. */
 export function publishTheme(choice) {
@@ -185,6 +224,7 @@ export function connectHost(actions) {
     "backup": actions.backup,
     "print": actions.print,
     "pdf-info": actions.pdfInfo,
+    "save-pdf": actions.savePdf,
     "about": ({ version, updates }) => showAbout(version, openExternalUrl, updates && (() => invoke("check_for_updates"))),
     "notify": actions.notify,
     "flush": () => actions.flush().catch((error) => console.warn("Save before reload failed:", error)),

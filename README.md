@@ -20,7 +20,8 @@ alpdf is the desktop version of the [alorak/pdf](https://github.com/alorak/pdf) 
 ## Features
 
 - Vertical, horizontal or two-page reading, search, table of contents, thumbnails and presentation mode
-- Bookmarks, text highlights and a remembered reading position
+- Bookmarks, text highlights, comments and a remembered reading position
+- Save a copy of the PDF with its highlights and comments, readable in any PDF reader
 - A separate **workspace** for every PDF, grouped into **collections**
 - Build a new PDF from pages of different PDFs
 - Dark theme and six languages: English, Turkish, German, Spanish, French and Italian
@@ -49,12 +50,12 @@ New versions install themselves after you confirm. On Linux, installing a deb or
 
 A PDF opened from the file manager or with **File → Open PDF** gets its own workspace and never replaces another PDF. If the app already holds the same PDF, its workspace opens instead of a second copy.
 
-Drag and drop uses the active workspace. The upload button in the side panel uses the workspace of its own row.
+A dropped PDF gets its own workspace too. The upload button in the side panel uses the workspace of its own row.
 
 > [!WARNING]
 > If that workspace already holds another PDF, the app asks first. If you confirm, that PDF is deleted together with its bookmarks and highlights.
 
-Closing the window leaves the app running in the background. To stop it, use **Quit** in the menu of the tray icon or the shortcut below.
+On Linux and Windows, closing the window quits alpdf. On macOS the app keeps running, as Mac apps do; quit it from the menu, the menu bar icon or the shortcut below.
 
 | Action | macOS | Linux / Windows |
 | --- | --- | --- |
@@ -62,6 +63,7 @@ Closing the window leaves the app running in the background. To stop it, use **Q
 | Search in the document | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
 | Print | <kbd>⌘P</kbd> | <kbd>Ctrl+P</kbd> |
 | PDF details | <kbd>⌘I</kbd> | <kbd>Ctrl+I</kbd> |
+| Save PDF with highlights and comments | <kbd>⇧⌘S</kbd> | <kbd>Ctrl+Shift+S</kbd> |
 | Library | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
 | Presentation mode | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
 | Zoom in / out | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |

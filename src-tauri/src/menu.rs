@@ -5,7 +5,7 @@ use tauri::{
 };
 
 use crate::{
-    files, hide_window, host_action, language::t, links, reload, request_quit, show_window, updates,
+    close_window, files, host_action, language::t, links, reload, request_quit, show_window, updates,
 };
 
 // Without www the site has no valid certificate.
@@ -23,6 +23,7 @@ const PAGE_ACTIONS: &[&str] = &[
     "presentation",
     "print",
     "pdf-info",
+    "save-pdf",
 ];
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
@@ -52,6 +53,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .separator()
         .item(&item("print", t("Print…"), Some("CmdOrCtrl+P"))?)
         .item(&item("pdf-info", t("PDF Details…"), Some("CmdOrCtrl+I"))?)
+        .item(&item("save-pdf", t("Save PDF with Notes…"), Some("CmdOrCtrl+Shift+S"))?)
         .item(&item("backup", t("Back Up Everything…"), None)?)
         .separator()
         .item(&item("close", t("Close Window"), Some("CmdOrCtrl+W"))?);
@@ -120,7 +122,7 @@ pub fn handle(app: &AppHandle, id: &str) {
     match action {
         "open" => files::pick(app),
         "show" => show_window(app),
-        "close" => hide_window(app),
+        "close" => close_window(app),
         "quit" => request_quit(app),
         "reload" => reload(app),
         "update" => updates::check_from_menu(app),

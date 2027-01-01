@@ -20,9 +20,16 @@ pub(crate) fn show_window(app: &AppHandle) {
     }
 }
 
-/// Closing the window keeps the app running behind its tray icon. Where the
-/// desktop shows no tray, starting the app again brings the window back.
-pub(crate) fn hide_window(app: &AppHandle) {
+/// On macOS closing the window keeps the app running, as Mac apps do: the Dock
+/// icon and the menu bar icon bring it back. On Windows and Linux closing the
+/// only window ends the app, after the page has stored the reading position.
+pub(crate) fn close_window(app: &AppHandle) {
+    hide_window(app);
+    #[cfg(not(target_os = "macos"))]
+    request_quit(app);
+}
+
+fn hide_window(app: &AppHandle) {
     let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
         return;
     };
@@ -196,7 +203,7 @@ pub(crate) fn start() {
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                hide_window(window.app_handle());
+                close_window(window.app_handle());
             }
         })
         .build(tauri::generate_context!())

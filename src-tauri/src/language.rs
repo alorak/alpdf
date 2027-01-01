@@ -32,6 +32,7 @@ const TEXTS: &[[&str; 6]] = &[
     ["Library", "Kitaplık", "Bibliothek", "Biblioteca", "Bibliothèque", "Libreria"],
     ["PDF Details…", "PDF Bilgileri…", "PDF-Informationen…", "Información del PDF…", "Informations sur le PDF…", "Informazioni sul PDF…"],
     ["Print…", "Yazdır…", "Drucken…", "Imprimir…", "Imprimer…", "Stampa…"],
+    ["Save PDF with Notes…", "Notlarla PDF Kaydet…", "PDF mit Notizen speichern…", "Guardar PDF con notas…", "Enregistrer le PDF annoté…", "Salva PDF con note…"],
     ["Back Up Everything…", "Tümünü Yedekle…", "Alles sichern…", "Hacer copia de todo…", "Tout sauvegarder…", "Esegui backup di tutto…"],
     ["Close Window", "Pencereyi Kapat", "Fenster schließen", "Cerrar ventana", "Fermer la fenêtre", "Chiudi finestra"],
     ["Quit", "Çık", "Beenden", "Salir", "Quitter", "Esci"],

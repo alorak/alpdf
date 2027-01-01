@@ -3,8 +3,8 @@
 :root.window-buttons .brand { padding-left: 72px; }
 :root.window-buttons .workspace-sidebar { padding-top: 52px; }
 
-/* These two are in the File menu, which every desktop window has. */
-:root:not(.android) :is(#pdfInfoButton, #printButton) { display: none; }
+/* These are in the File menu, which every desktop window has. */
+:root:not(.android) :is(#pdfInfoButton, #printButton, #savePdfButton) { display: none; }
 
 /* The app protects its archive by itself. */
 #libraryPersist { display: none; }
@@ -13,3 +13,6 @@
 .brand-pdf { color: #c5524c; }
 :root[data-theme="dark"] .brand-al { color: #fff; }
 :root[data-theme="dark"] .brand-pdf { color: #e0817c; }
+
+/* Windows prints a PDF from a frame that must load but stays out of sight. */
+.print-frame { position: fixed; left: -10000px; top: 0; width: 10px; height: 10px; border: 0; opacity: 0; pointer-events: none; }

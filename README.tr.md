@@ -20,7 +20,8 @@
 ## Özellikler
 
 - Dikey, yatay veya iki sayfa yan yana okuma, belge içinde arama, içindekiler, küçük resimler ve sunum modu
-- Yer imleri, metin vurguları ve kaldığın sayfayı hatırlama
+- Yer imleri, metin vurguları, yorumlar ve kaldığın sayfayı hatırlama
+- PDF'in vurgu ve yorumlarıyla bir kopyasını kaydetme; her PDF okuyucuda görünür
 - Her PDF için ayrı **çalışma alanı**, bunları gruplamak için **çalışma çantaları**
 - Farklı PDF'lerden sayfa seçip yeni bir PDF oluşturma
 - Koyu tema ve altı dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca
@@ -49,12 +50,12 @@ Yeni sürüm, onay verirsen kendiliğinden kurulur. Linux'ta deb veya rpm paketi
 
 Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açılan PDF kendi çalışma alanına gider, başka bir PDF'nin yerini almaz. Aynı PDF uygulamada zaten kayıtlıysa ikinci kopya oluşmaz, bulunduğu çalışma alanı açılır.
 
-Sürükle-bırak etkin çalışma alanını, yan paneldeki yükleme düğmesi ise kendi satırındaki çalışma alanını kullanır.
+Sürükleyip bırakılan PDF de kendi çalışma alanında açılır. Yan paneldeki yükleme düğmesi ise kendi satırındaki çalışma alanını kullanır.
 
 > [!WARNING]
 > O çalışma alanında başka bir PDF varsa uygulama onay ister. Onaylarsan o PDF, yer imleri ve vurgularıyla birlikte silinir.
 
-Pencereyi kapatınca uygulama arka planda çalışmaya devam eder. Tamamen kapatmak için sistem simgesinin menüsündeki **Çık** seçeneğini ya da aşağıdaki kısayolu kullan.
+Linux ve Windows'ta pencereyi kapatınca alpdf kapanır. macOS'te ise Mac uygulamalarında olduğu gibi çalışmaya devam eder; menüden, menü çubuğu simgesinden ya da aşağıdaki kısayolla kapatabilirsin.
 
 | İşlem | macOS | Linux / Windows |
 | --- | --- | --- |
@@ -62,6 +63,7 @@ Pencereyi kapatınca uygulama arka planda çalışmaya devam eder. Tamamen kapat
 | Belgede ara | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
 | Yazdır | <kbd>⌘P</kbd> | <kbd>Ctrl+P</kbd> |
 | PDF bilgileri | <kbd>⌘I</kbd> | <kbd>Ctrl+I</kbd> |
+| Vurgu ve yorumlarla PDF kaydet | <kbd>⇧⌘S</kbd> | <kbd>Ctrl+Shift+S</kbd> |
 | Kitaplık | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
 | Sunum modu | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
 | Yakınlaştır / uzaklaştır | <kbd>⌘+</kbd> / <kbd>⌘-</kbd> | <kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> |

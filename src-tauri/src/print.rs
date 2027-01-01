@@ -6,8 +6,9 @@ use tauri::{
 
 use crate::language::t;
 
-/// Print a PDF with the macOS print panel. PDFKit prints the original vector
-/// content, so the result does not depend on how the page was drawn on screen.
+/// Print a PDF with the system's own print panel: PDFKit on macOS, Poppler in
+/// the GTK print dialog on Linux. Both print the original vector content, so the
+/// result does not depend on how the page was drawn on screen.
 #[tauri::command(async)]
 pub fn print_pdf(request: Request<'_>, window: WebviewWindow) -> Result<(), String> {
     let header = |name: &str| {
@@ -41,12 +42,20 @@ struct Job {
     password: Option<String>,
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn show(_window: &WebviewWindow, job: Job) -> Result<(), String> {
     let _ = (job.bytes, job.name, job.password);
     Err(t("Printing is only supported on macOS.").into())
 }
 
+#[cfg(target_os = "linux")]
+fn show(window: &WebviewWindow, job: Job) -> Result<(), String> {
+    let parent = window.gtk_window().map_err(|error| error.to_string())?;
+    linux::show(&parent, &job.bytes, &job.name, job.password.as_deref())
+}
+
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 fn show(window: &WebviewWindow, job: Job) -> Result<(), String> {
     let pointer = window.ns_window().map_err(|error| error.to_string())?;

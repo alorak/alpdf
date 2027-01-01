@@ -11,10 +11,12 @@ fn is_external(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https" | "mailto")
 }
 
-/// Pages the window itself may show: the app, and Vite while developing.
+/// Pages the window itself may show: the app, and Vite while developing. A blob
+/// address only counts when the app made it, as for a PDF printed on Windows.
 fn is_app_page(url: &Url) -> bool {
     match url.scheme() {
         "tauri" | "about" => true,
+        "blob" => Url::parse(url.path()).is_ok_and(|inner| inner.scheme() != "blob" && is_app_page(&inner)),
         "http" | "https" => {
             url.host_str() == Some("tauri.localhost")
                 || (cfg!(debug_assertions) && url.host_str() == Some("127.0.0.1"))
@@ -67,5 +69,11 @@ mod tests {
         ));
         assert!(!is_app_page(&Url::parse("https://example.com").unwrap()));
         assert!(!is_app_page(&Url::parse("file:///tmp/a.pdf").unwrap()));
+        assert!(is_app_page(
+            &Url::parse("blob:http://tauri.localhost/0b6e5e2c").unwrap()
+        ));
+        assert!(!is_app_page(
+            &Url::parse("blob:https://example.com/0b6e5e2c").unwrap()
+        ));
     }
 }

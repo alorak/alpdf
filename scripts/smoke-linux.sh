@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the installed package on a virtual screen and checks the path a user takes
 # from the file manager: launch -> argument -> page -> PDF.js -> IndexedDB, then a second
-# launch, closing, reopening and quitting. Runs with an archive of its own.
+# launch, closing, opening it again and quitting. Runs with an archive of its own.
 # Needs: xvfb openbox wmctrl xdotool imagemagick dbus
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -62,11 +62,11 @@ wait_for "one process" process_count_is 1
 wait_for "one window" window_count_is 1
 
 wmctrl -c alpdf
-wait_for "closing hides the window" window_count_is 0
-wait_for "app stays in the background" process_count_is 1
-timeout 20 alpdf || fail "relaunch did not end"
-wait_for "relaunch brings the window back" window_count_is 1
+wait_for "closing the window ends the app" process_count_is 0
+alpdf >>smoke/app.log 2>&1 &
+wait_for "the app opens again" window_count_is 1
 wait_for "still one process" process_count_is 1
+stored smoke/first.pdf && stored smoke/second.pdf || fail "the PDFs did not stay"
 sleep 2; shot reopened
 
 wmctrl -a alpdf; sleep 1
@@ -77,6 +77,8 @@ xdotool key F11; sleep 2
 click() { xdotool mousemove "$1" "$2" click 1; sleep 1; }
 xdotool key ctrl+o; sleep 3; shot open-dialog; wmctrl -l; xdotool key Escape; sleep 1
 xdotool key ctrl+i; sleep 2; shot details; xdotool key Escape; sleep 1
+# The GTK print dialog with Poppler, and the page's own file name as its title.
+xdotool key ctrl+p; sleep 4; shot print-dialog; xdotool key Escape; sleep 2
 click 191 49; shot help-menu; xdotool key Down Down Return; sleep 2; shot about
 xdotool key Tab Return; sleep 5; shot update-check; xdotool key Escape; sleep 1; xdotool key Escape; sleep 1
 # Both pages of a pair must still show their text after they change place.

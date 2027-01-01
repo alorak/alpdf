@@ -15,6 +15,7 @@ const BY_CODE = {
   "87": "close", // W
   "shift+76": "library", // L
   "shift+80": "presentation", // P
+  "shift+83": "save-pdf", // S
 };
 // These keys move between layouts, so go by what they type.
 const BY_CHARACTER = { "=": "zoom-in", "+": "zoom-in", "-": "zoom-out" };

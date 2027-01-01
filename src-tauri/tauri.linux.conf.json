@@ -1,6 +1,10 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
-    "targets": ["deb", "rpm", "appimage"]
+    "targets": ["deb", "rpm", "appimage"],
+    "linux": {
+      "deb": { "depends": ["libpoppler-glib8t64 | libpoppler-glib8"] },
+      "rpm": { "depends": ["poppler-glib"] }
+    }
   }
 }

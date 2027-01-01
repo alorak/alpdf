@@ -31,7 +31,7 @@
 | `src-tauri/src/menu.rs`, `tray.rs` | Uygulama menüsü ve sistem simgesi |
 | `src-tauri/src/language.rs` | Menü, bildirim ve hata metinlerinin altı dildeki karşılıkları. Dili arayüz belirler. |
 | `src-tauri/src/links.rs` | PDF'deki web adreslerini tarayıcıda açma |
-| `src-tauri/src/print.rs` | macOS yazdırma penceresi. Linux ve Windows arayüzün kendi yazdırmasını kullanır. |
+| `src-tauri/src/print.rs` | Sistemin yazdırma penceresi: macOS'te PDFKit, Linux'ta GTK ve Poppler. Windows'ta `src/platform.js` PDF'i web görünümünün PDF motoruyla yazdırır. |
 | `src-tauri/src/updates.rs` | Uygulama içi güncelleme. Sürüm, kendi sistemini listelemiyorsa yalnızca indirme sayfasını önerir. |
 | `src-tauri/icons/` | Uygulama simgesi. `icon.svg` asıl çizim, `icon-small.svg` 64 piksele kadar kullanılan yazısız sürüm. Değişiklikten sonra `node scripts/icons.mjs` çalıştır; `tauri icon` tek başına küçük boyutları bozar. |
 

@@ -94,9 +94,10 @@ Wait-For "one process with a window" { Test-Window $true }
 Start-Sleep 3; Save-Screen second
 
 [Win]::Close([Win]::Shown((Get-App)[0].Id))
-Wait-For "closing hides the window, the app stays" { Test-Window $false }
+Wait-For "closing the window ends the app" { (Get-App).Count -eq 0 }
 Start-Process $exe
-Wait-For "relaunch brings the window back" { Test-Window $true }
+Wait-For "the app opens again" { Test-Window $true }
+if (-not ((Test-Stored smoke/first.pdf) -and (Test-Stored smoke/second.pdf))) { throw "FAILED: the PDFs did not stay" }
 Start-Sleep 2; Save-Screen reopened
 
 # Only for looking at: File menu, details, About and the dark theme.
@@ -105,6 +106,8 @@ try {
   $null = $shell.AppActivate((Get-App)[0].Id); Start-Sleep 1
   $shell.SendKeys("^o"); Start-Sleep 3; Save-Screen open-dialog; $shell.SendKeys("{ESC}"); Start-Sleep 1
   $shell.SendKeys("^i"); Start-Sleep 2; Save-Screen details; $shell.SendKeys("{ESC}"); Start-Sleep 1
+  # The web view's own print dialog with the untouched PDF.
+  $shell.SendKeys("^p"); Start-Sleep 6; Save-Screen print-dialog; $shell.SendKeys("{ESC}"); Start-Sleep 2
   # The menu bar takes the keys a moment after F10.
   $shell.SendKeys("{F10}"); Start-Sleep 1; $shell.SendKeys("{DOWN}"); Start-Sleep 1; Save-Screen file-menu
   $shell.SendKeys("{ESC}{ESC}"); Start-Sleep 1
