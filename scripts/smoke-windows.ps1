@@ -133,12 +133,12 @@ function Send-ToApp($keys) {
   Start-Sleep 1; $shell.SendKeys($keys); Start-Sleep 1
 }
 $shell = New-Object -ComObject WScript.Shell
-Wait-For "Ctrl+W hides the window, the app stays" {
+Wait-For "Ctrl+W closes the window and ends the app" {
   if (Test-Window $true) { Send-ToApp "^w" }
-  Test-Window $false
+  (Get-App).Count -eq 0
 }
 Start-Process $exe
-Wait-For "the window is back" { Test-Window $true }
+Wait-For "the app opens again" { Test-Window $true }
 Start-Sleep 2
 Wait-For "Ctrl+Q ends the app" {
   Send-ToApp "^q"
