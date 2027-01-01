@@ -19,6 +19,13 @@ node --input-type=module -e '
   const end = small.subarray(small.lastIndexOf("startxref"));
   writeFileSync("smoke/large.pdf", Buffer.concat([small, Buffer.alloc(110 * 1024 * 1024, "\n"), end]));
 '
+node --input-type=module -e '
+  import { createEpub, createMobi } from "./web/tests/helpers/book-fixtures.mjs";
+  import { writeFileSync, copyFileSync } from "node:fs";
+  writeFileSync("smoke/book.epub", createEpub({ paragraphs: 3 }));
+  writeFileSync("smoke/book.mobi", createMobi());
+  copyFileSync("web/tests/fixtures/books/metinli.djvu", "smoke/scan.djvu");
+'
 
 codesign --verify --deep --strict "$app"
 lipo -archs "$app/Contents/MacOS/alpdf"
@@ -110,6 +117,14 @@ open -a "$app" smoke/large.pdf
 wait_stored smoke/large.pdf
 sleep 3; shot large
 grep -q LARGE smoke/large.txt || { echo "large PDF did not open"; exit 1; }
+
+# Books and scans open as PDFs: the page converts them in WebKit.
+open -a "$app" smoke/book.epub; sleep 8; shot book-epub
+grep -qE "Birinci|Bölüm|madde" smoke/book-epub.txt || { echo "EPUB did not open"; exit 1; }
+open -a "$app" smoke/book.mobi; sleep 8; shot book-mobi
+grep -qE "MOBI|kısımdaki" smoke/book-mobi.txt || { echo "MOBI did not open"; exit 1; }
+open -a "$app" smoke/scan.djvu; sleep 3; shot scan-djvu
+grep -qiE "scan.pdf|opened as a PDF|PDF olarak" smoke/scan-djvu.txt || { echo "DjVu did not open"; exit 1; }
 
 # Informative only: reading menus needs an accessibility permission.
 osascript -e 'with timeout of 15 seconds' \

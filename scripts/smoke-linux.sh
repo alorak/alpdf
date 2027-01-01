@@ -22,6 +22,12 @@ node --input-type=module -e '
   writeFileSync("smoke/first.pdf", createPdfFixture(3, { prefix: "FIRST" }));
   writeFileSync("smoke/second.pdf", createPdfFixture(5, { prefix: "SECOND" }));
 '
+node --input-type=module -e '
+  import { createEpub } from "./web/tests/helpers/book-fixtures.mjs";
+  import { writeFileSync, copyFileSync } from "node:fs";
+  writeFileSync("smoke/book.epub", createEpub({ paragraphs: 3 }));
+  copyFileSync("web/tests/fixtures/books/metinli.djvu", "smoke/scan.djvu");
+'
 
 fail() { echo "FAILED: $1"; shot failure; tail -n 20 smoke/app.log; exit 1; }
 shot() { import -window root "smoke/$1.png" || true; }
@@ -96,5 +102,14 @@ click 69 89; click 145 792; shot language-list; xdotool type T; sleep 1; xdotool
 if cmp -s smoke/language-list.png smoke/turkish.png; then fail "the language list did not respond"; fi
 click 69 89; click 335 792; shot theme-list; xdotool type K; sleep 1; xdotool key Return; sleep 1; shot dark-sidebar; if cmp -s smoke/theme-list.png smoke/dark-sidebar.png; then fail "the theme list did not respond"; fi; xdotool key Escape; sleep 1
 click 59 49; shot dark-file-menu; xdotool key Escape; sleep 1
+# Books and scans open as PDFs: the page converts them in WebKitGTK and stores
+# the PDF, whose producer is "alpdf" (in UTF-16 hex; the test PDFs have none).
+converted() { [ "$(grep -raoF 'FEFF0061006C007000640066' "$scratch" 2>/dev/null | wc -l)" -ge "$1" ]; }
+(cd smoke && timeout 20 alpdf book.epub) || fail "EPUB launch did not end"
+wait_for "the EPUB is converted and stored" converted 1
+sleep 3; shot book-epub
+(cd smoke && timeout 20 alpdf scan.djvu) || fail "DjVu launch did not end"
+wait_for "the DjVu scan is converted and stored" converted 2
+sleep 3; shot scan-djvu
 xdotool key ctrl+q
 wait_for "quit ends the app" process_count_is 0
