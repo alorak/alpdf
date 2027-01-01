@@ -1,17 +1,9 @@
 import { defineConfig, mergeConfig } from "vite";
 import { resolve } from "node:path";
 import web from "./web/vite.config.js";
+import { wording } from "./src/wording.js";
 
 const here = import.meta.dirname;
-
-/** Browser wording that would be wrong inside the app. */
-const wording = [
-  ['<span class="brand-title">pdf<', '<span class="brand-title"><span class="brand-al">al</span><span class="brand-pdf">pdf</span><'],
-  ['<h2><span>pdf</span>', '<h2><span>alpdf</span>'],
-  ["bu tarayıcıda her çalışma alanı için ayrı saklanır. Tarayıcı verilerini silersen kaybolabilirler.",
-    "bu uygulamada her çalışma alanı için ayrı saklanır. Uygulamayı kaldırmadan önce yedek al."],
-  ["bu tarayıcıdan silinecek", "bu uygulamadan silinecek"],
-];
 
 /** Swap the browser host module of alorak/pdf for the Tauri one. */
 function desktopPlatform() {
@@ -29,7 +21,8 @@ function desktopPlatform() {
       const stripped = html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
       if (stripped === html) throw new Error("web/index.html no longer contains the CSP meta tag.");
       return wording.reduce((text, [from, to]) => {
-        if (!text.includes(from)) this.warn(`Wording not found in web/index.html: ${from}`);
+        // A sentence changed in alorak/pdf would otherwise stay in its browser form.
+        if (!text.includes(from)) this.error(`Wording not found in web/index.html: ${from}`);
         return text.replaceAll(from, to);
       }, stripped);
     },

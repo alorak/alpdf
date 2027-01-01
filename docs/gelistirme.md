@@ -22,6 +22,7 @@
 | --- | --- |
 | `web/` | alorak/pdf alt modülü. Arayüz değişiklikleri orada yapılır, kod buraya kopyalanmaz. |
 | `src/platform.js` | Arayüz ile Rust arasındaki köprü. `vite.config.js` derlemede web sürümünün aynı adlı modülünün yerine bunu koyar. |
+| `src/wording.js` | Web sayfasında tarayıcıya göre yazılmış cümlelerin uygulamadaki hâli. Cümle web'de değişirse `npm test` ve derleme hata verir. |
 | `src/shortcuts.js` | Windows'ta sayfa odaktayken menü kısayollarını tanır. Kısayolu değiştirirken `menu.rs` ile birlikte güncelle. |
 | `src/about.js` | Yardım → Hakkında penceresi ve altı dildeki metni |
 | `src-tauri/src/desktop.rs` | Masaüstü uygulamasının başlangıcı: pencere, çıkış ve sayfa süreci kapandığında toparlanma |
