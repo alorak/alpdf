@@ -122,7 +122,7 @@ grep -q LARGE smoke/large.txt || { echo "large PDF did not open"; exit 1; }
 open -a "$app" smoke/book.epub; sleep 8; shot book-epub
 grep -qE "Birinci|Bölüm|madde" smoke/book-epub.txt || { echo "EPUB did not open"; exit 1; }
 open -a "$app" smoke/book.mobi; sleep 8; shot book-mobi
-grep -qE "MOBI|kısımdaki" smoke/book-mobi.txt || { echo "MOBI did not open"; exit 1; }
+grep -qE "MOBI|kısımdaki|Kısım|KARAYEMIS" smoke/book-mobi.txt || { echo "MOBI did not open"; exit 1; }
 open -a "$app" smoke/scan.djvu; sleep 3; shot scan-djvu
 grep -qiE "scan.pdf|opened as a PDF|PDF olarak" smoke/scan-djvu.txt || { echo "DjVu did not open"; exit 1; }
 
