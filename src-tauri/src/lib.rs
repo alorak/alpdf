@@ -6,6 +6,8 @@ mod files;
 mod language;
 mod links;
 #[cfg(desktop)]
+mod linked;
+#[cfg(desktop)]
 mod menu;
 #[cfg(desktop)]
 mod print;

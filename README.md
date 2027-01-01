@@ -81,7 +81,7 @@ The two archives are separate and do not sync. To move yours, use **Library → 
 
 ## Data and privacy
 
-- The app keeps a full copy of every PDF you open. The file on your disk does not change; keeping both takes twice the space.
+- A PDF you open from the file manager or with **File → Open PDF** stays where it is: the app stores only where it is and reads it from there. If the file changes, the app opens its new version; if you move or rename it, **Show where** finds it again. A PDF you drop on the window or add with the upload button is kept as a copy.
 - Your PDFs are never sent anywhere. The only network request the app makes by itself is reading the latest version number from GitHub.
 - PDF passwords are not saved. Backup files are **not encrypted**, so keep them somewhere safe.
 - Deleting the archive folder deletes your data. Make a backup before removing the app.

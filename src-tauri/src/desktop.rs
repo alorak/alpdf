@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, Theme, WebviewWindow, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 
 use crate::{
-    files, host_action, language, links, menu, print, tray, updates, MAIN_WINDOW,
+    files, host_action, language, linked, links, menu, print, tray, updates, MAIN_WINDOW,
 };
 
 pub(crate) fn show_window(app: &AppHandle) {
@@ -149,6 +149,7 @@ pub(crate) fn start() {
         )
         .manage(files::OpenedFiles::default())
         .manage(files::Saves::default())
+        .manage(linked::LinkedFiles::default())
         .manage(tray::TrayRecents::default())
         .manage(updates::Updates::default())
         .plugin(links::guard())
@@ -165,6 +166,10 @@ pub(crate) fn start() {
             files::save_write,
             files::save_finish,
             files::save_cancel,
+            linked::linked_file_modified,
+            linked::read_linked_file,
+            linked::locate_linked_file,
+            linked::keep_linked_files,
             tray::set_recents,
             links::open_url,
             print::print_pdf,

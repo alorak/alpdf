@@ -167,8 +167,9 @@ function joinSystemBars() {
   }).observe(presentation, { attributes: true, attributeFilter: ["hidden"] });
 }
 
-/** A PDF from another app. Android delivers it in parts, see read_opened_part. */
-async function openedFile({ id, name }) {
+/** A PDF from another app. Android delivers it in parts, see read_opened_part.
+ * A file with a link stays where it is: the archive stores only the link. */
+async function openedFile({ id, name, link, modified }) {
   const parts = [];
   if (isAndroid) {
     for (;;) {
@@ -177,8 +178,25 @@ async function openedFile({ id, name }) {
       parts.push(new Blob([part])); // The browser may keep blobs on the disk.
     }
   } else parts.push(await invoke("read_opened_file", { id }));
-  return new File(parts, name, { type: "application/pdf" });
+  const file = new File(parts, name, { type: "application/pdf", ...(modified ? { lastModified: modified } : {}) });
+  if (link) file.pdfLink = { id: link };
+  return file;
 }
+
+/** A linked PDF as it is now on the disk. */
+export const readLinkedPdf = isAndroid ? null : async (id) => {
+  try {
+    const lastModified = await invoke("linked_file_modified", { id });
+    return new File([await invoke("read_linked_file", { id })], "linked.pdf", { type: "application/pdf", lastModified });
+  } catch (error) {
+    throw Object.assign(new Error(messageOf(error)), { missing: messageOf(error) === "missing" });
+  }
+};
+
+/** "Show where": the user picks the moved PDF, and its link follows it. */
+export const locateLinkedPdf = isAndroid ? null : (id) => invoke("locate_linked_file", { id });
+
+export const keepLinkedPdfs = isAndroid ? null : (ids) => invoke("keep_linked_files", { ids });
 
 /** Menu entries that act on the window or the app instead of the page. */
 const NATIVE_ACTIONS = new Set(["open", "close", "quit", "reload", "fullscreen"]);

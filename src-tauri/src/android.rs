@@ -73,7 +73,7 @@ fn open(app: &AppHandle, urls: Vec<Url>) {
         options.read(true);
         match app.fs().open(FilePath::Url(url), options) {
             Ok(file) => {
-                app.state::<OpenedFiles>().add(about.file_name(), file);
+                app.state::<OpenedFiles>().add(about.file_name(), file, None, 0);
                 added = true;
             }
             Err(error) => eprintln!("Opening a file from another app failed: {error}"),

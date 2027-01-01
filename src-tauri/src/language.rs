@@ -32,6 +32,7 @@ const TEXTS: &[[&str; 6]] = &[
     ["Library", "Kitaplık", "Bibliothek", "Biblioteca", "Bibliothèque", "Libreria"],
     ["PDF Details…", "PDF Bilgileri…", "PDF-Informationen…", "Información del PDF…", "Informations sur le PDF…", "Informazioni sul PDF…"],
     ["Print…", "Yazdır…", "Drucken…", "Imprimir…", "Imprimer…", "Stampa…"],
+    ["Where is this PDF now?", "Bu PDF şimdi nerede?", "Wo ist dieses PDF jetzt?", "¿Dónde está ahora este PDF?", "Où se trouve ce PDF maintenant ?", "Dove si trova ora questo PDF?"],
     ["Save PDF with Notes…", "Notlarla PDF Kaydet…", "PDF mit Notizen speichern…", "Guardar PDF con notas…", "Enregistrer le PDF annoté…", "Salva PDF con note…"],
     ["Back Up Everything…", "Tümünü Yedekle…", "Alles sichern…", "Hacer copia de todo…", "Tout sauvegarder…", "Esegui backup di tutto…"],
     ["Close Window", "Pencereyi Kapat", "Fenster schließen", "Cerrar ventana", "Fermer la fenêtre", "Chiudi finestra"],
@@ -170,6 +171,7 @@ mod tests {
     fn every_text_used_in_the_code_is_in_the_table() {
         let sources = [
             include_str!("files.rs"),
+            include_str!("linked.rs"),
             include_str!("links.rs"),
             include_str!("menu.rs"),
             include_str!("print.rs"),

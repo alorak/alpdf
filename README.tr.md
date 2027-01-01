@@ -81,7 +81,7 @@ Sayfalar arasında ok tuşları, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>, <kbd
 
 ## Veriler ve gizlilik
 
-- Açılan PDF'nin tam bir kopyası uygulamada saklanır, diskteki dosya değişmez. İkisini de tutarsan iki kat yer kaplar.
+- Dosya yöneticisinden ya da **Dosya → PDF Aç** ile açtığın PDF yerinde kalır: uygulama yalnızca yerini saklar ve oradan okur. Dosya değişirse yeni hâlini açar; taşır ya da adını değiştirirsen **Yerini göster** ile yeniden bulunur. Pencereye bıraktığın ya da yükleme düğmesiyle eklediğin PDF ise kopya olarak saklanır.
 - PDF'lerin hiçbir yere gönderilmez. Uygulamanın kendi yaptığı tek ağ isteği, GitHub'dan en yeni sürüm numarasını okumaktır.
 - PDF parolaları kaydedilmez. Yedek dosyası ise **şifrelenmez**, güvenli bir yerde sakla.
 - Arşiv klasörü silinirse kayıtlar da silinir. Uygulamayı kaldırmadan önce yedek al.

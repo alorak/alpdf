@@ -45,10 +45,12 @@ type Source = PathBuf;
 type Source = File;
 
 impl OpenedFiles {
-    pub fn add(&self, name: String, source: Source) {
+    /// `link` names a file that stays on the disk (see linked.rs), and
+    /// `modified` is when it changed last, in milliseconds since 1970.
+    pub fn add(&self, name: String, source: Source, link: Option<String>, modified: u64) {
         let id = next_id();
         self.paths.lock().unwrap().insert(id, source);
-        self.waiting.lock().unwrap().push(OpenedFile { id, name });
+        self.waiting.lock().unwrap().push(OpenedFile { id, name, link, modified });
     }
 }
 
@@ -56,6 +58,9 @@ impl OpenedFiles {
 pub struct OpenedFile {
     id: u32,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    link: Option<String>,
+    modified: u64,
 }
 
 #[cfg(desktop)]
@@ -84,7 +89,9 @@ pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
-        state.add(name, path);
+        let link = app.state::<crate::linked::LinkedFiles>().register(app, &path);
+        let modified = crate::linked::modified(&path);
+        state.add(name, path, Some(link), modified);
         added = true;
     }
     if added {
