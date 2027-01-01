@@ -78,7 +78,11 @@ click() { xdotool mousemove "$1" "$2" click 1; sleep 1; }
 xdotool key ctrl+o; sleep 3; shot open-dialog; wmctrl -l; xdotool key Escape; sleep 1
 xdotool key ctrl+i; sleep 2; shot details; xdotool key Escape; sleep 1
 # The GTK print dialog with Poppler, and the page's own file name as its title.
-xdotool key ctrl+p; sleep 4; shot print-dialog; xdotool key Escape; sleep 2
+xdotool key ctrl+p
+wait_for "the GTK print dialog opens" eval 'xdotool search --onlyvisible --name "^Print$" >/dev/null'
+sleep 2; shot print-dialog; xdotool key Escape
+wait_for "the print dialog closes" eval '! xdotool search --onlyvisible --name "^Print$" >/dev/null'
+sleep 1
 click 191 49; shot help-menu; xdotool key Down Down Return; sleep 2; shot about
 xdotool key Tab Return; sleep 5; shot update-check; xdotool key Escape; sleep 1; xdotool key Escape; sleep 1
 # Both pages of a pair must still show their text after they change place.
