@@ -42,7 +42,9 @@ pub fn show(
         let Some(page) = document.page(number) else {
             return;
         };
-        let cairo = context.cairo_context();
+        let Some(cairo) = context.cairo_context() else {
+            return;
+        };
         let (width, height) = page.size();
         let (space_x, space_y) = (context.width(), context.height());
         // Shrink to the printable area when needed, never enlarge; keep it centred.

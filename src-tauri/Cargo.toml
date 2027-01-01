@@ -31,7 +31,8 @@ tauri-plugin-fs = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
-poppler-rs = "0.26"
+# Poppler 0.82 or newer: documents from GBytes, which Poppler keeps alive itself.
+poppler-rs = { version = "0.26", features = ["v0_82"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
