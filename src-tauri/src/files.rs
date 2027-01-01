@@ -63,11 +63,17 @@ pub struct OpenedFile {
     modified: u64,
 }
 
+/// PDFs, and the books and scans the page opens as PDFs (EPUB, MOBI, DjVu).
+pub const DOCUMENT_EXTENSIONS: [&str; 8] =
+    ["pdf", "epub", "mobi", "azw3", "azw", "prc", "djvu", "djv"];
+
 #[cfg(desktop)]
-fn is_pdf(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
-        && path.is_file()
+fn is_document(path: &Path) -> bool {
+    path.extension().is_some_and(|extension| {
+        DOCUMENT_EXTENSIONS
+            .iter()
+            .any(|known| extension.eq_ignore_ascii_case(known))
+    }) && path.is_file()
 }
 
 /// Files named on the command line. Relative names belong to the folder the
@@ -84,7 +90,7 @@ pub fn from_arguments(
 pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
     let state = app.state::<OpenedFiles>();
     let mut added = false;
-    for path in paths.into_iter().filter(|path| is_pdf(path)) {
+    for path in paths.into_iter().filter(|path| is_document(path)) {
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -105,7 +111,10 @@ pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
 #[cfg(desktop)]
 pub fn pick(app: &AppHandle) {
     show_window(app);
-    let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .add_filter(t("PDF and e-books"), &DOCUMENT_EXTENSIONS);
     if let Some(window) = app.get_webview_window(crate::MAIN_WINDOW) {
         dialog = dialog.set_parent(&window);
     }
@@ -368,7 +377,26 @@ mod tests {
 
     #[test]
     fn only_existing_pdf_files_are_opened() {
-        assert!(!is_pdf(Path::new("/does/not/exist.pdf")));
-        assert!(!is_pdf(&std::env::current_exe().unwrap()));
+        assert!(!is_document(Path::new("/does/not/exist.pdf")));
+        assert!(!is_document(&std::env::current_exe().unwrap()));
+    }
+
+    #[test]
+    fn books_and_scans_are_opened_too() {
+        let folder = std::env::temp_dir().join(format!("alpdf-books-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let names = [
+            ("a.epub", true),
+            ("b.MOBI", true),
+            ("c.azw3", true),
+            ("d.djvu", true),
+            ("e.txt", false),
+        ];
+        for (name, opened) in names {
+            let path = folder.join(name);
+            fs::write(&path, b"x").unwrap();
+            assert_eq!(is_document(&path), opened, "{name}");
+        }
+        fs::remove_dir_all(folder).unwrap();
     }
 }

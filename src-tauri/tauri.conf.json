@@ -58,6 +58,40 @@
         "name": "PDF",
         "role": "Viewer",
         "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "epub"
+        ],
+        "contentTypes": [
+          "org.idpf.epub-container"
+        ],
+        "mimeType": "application/epub+zip",
+        "name": "EPUB",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "mobi",
+          "azw3",
+          "azw",
+          "prc"
+        ],
+        "mimeType": "application/x-mobipocket-ebook",
+        "name": "MOBI",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "djvu",
+          "djv"
+        ],
+        "mimeType": "image/vnd.djvu",
+        "name": "DjVu",
+        "role": "Viewer",
+        "rank": "Alternate"
       }
     ],
     "macOS": {

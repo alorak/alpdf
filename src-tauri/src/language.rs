@@ -29,6 +29,7 @@ const TEXTS: &[[&str; 6]] = &[
     ["Quit alpdf", "alpdf'ten Çık", "alpdf beenden", "Salir de alpdf", "Quitter alpdf", "Esci da alpdf"],
     ["File", "Dosya", "Datei", "Archivo", "Fichier", "File"],
     ["Open PDF…", "PDF Aç…", "PDF öffnen…", "Abrir PDF…", "Ouvrir un PDF…", "Apri PDF…"],
+    ["PDF and e-books", "PDF ve e-kitaplar", "PDF und E-Books", "PDF y libros electrónicos", "PDF et livres numériques", "PDF ed e-book"],
     ["Library", "Kitaplık", "Bibliothek", "Biblioteca", "Bibliothèque", "Libreria"],
     ["PDF Details…", "PDF Bilgileri…", "PDF-Informationen…", "Información del PDF…", "Informations sur le PDF…", "Informazioni sul PDF…"],
     ["Print…", "Yazdır…", "Drucken…", "Imprimir…", "Imprimer…", "Stampa…"],
