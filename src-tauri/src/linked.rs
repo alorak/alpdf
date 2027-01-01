@@ -4,7 +4,7 @@
 //! never name a path of its own.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
     sync::Mutex,
@@ -21,6 +21,20 @@ use crate::language::{fill, t};
 struct Registry {
     next: u64,
     files: BTreeMap<String, PathBuf>,
+    /// Links handed out since the app started. The page may still be storing
+    /// one of them when it tidies up, so these are never forgotten then.
+    #[serde(skip)]
+    fresh: BTreeSet<String>,
+}
+
+impl Registry {
+    fn keep(&mut self, ids: &[String]) -> bool {
+        let before = self.files.len();
+        let fresh = &self.fresh;
+        self.files
+            .retain(|id, _| ids.contains(id) || fresh.contains(id));
+        self.files.len() != before
+    }
 }
 
 #[derive(Default)]
@@ -45,7 +59,9 @@ impl LinkedFiles {
                 let written = path
                     .parent()
                     .map_or(Ok(()), fs::create_dir_all)
-                    .and_then(|()| fs::write(&path, serde_json::to_vec(registry).unwrap_or_default()));
+                    .and_then(|()| {
+                        fs::write(&path, serde_json::to_vec(registry).unwrap_or_default())
+                    });
                 if let Err(error) = written {
                     eprintln!("Saving the linked files failed: {error}");
                 }
@@ -59,11 +75,14 @@ impl LinkedFiles {
         let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         self.with(app, |registry| {
             if let Some((id, _)) = registry.files.iter().find(|(_, known)| **known == path) {
-                return (id.clone(), false);
+                let id = id.clone();
+                registry.fresh.insert(id.clone());
+                return (id, false);
             }
             registry.next += 1;
             let id = format!("f{}", registry.next);
             registry.files.insert(id.clone(), path);
+            registry.fresh.insert(id.clone());
             (id, true)
         })
     }
@@ -86,7 +105,11 @@ const MISSING: &str = "missing";
 
 /// When the file changed last; "missing" when it is no longer there.
 #[tauri::command(async)]
-pub fn linked_file_modified(app: AppHandle, state: State<'_, LinkedFiles>, id: String) -> Result<u64, String> {
+pub fn linked_file_modified(
+    app: AppHandle,
+    state: State<'_, LinkedFiles>,
+    id: String,
+) -> Result<u64, String> {
     match state.path(&app, &id) {
         Some(path) if path.is_file() => Ok(modified(&path)),
         _ => Err(MISSING.into()),
@@ -94,8 +117,15 @@ pub fn linked_file_modified(app: AppHandle, state: State<'_, LinkedFiles>, id: S
 }
 
 #[tauri::command(async)]
-pub fn read_linked_file(app: AppHandle, state: State<'_, LinkedFiles>, id: String) -> Result<Response, String> {
-    let path = state.path(&app, &id).filter(|path| path.is_file()).ok_or(MISSING)?;
+pub fn read_linked_file(
+    app: AppHandle,
+    state: State<'_, LinkedFiles>,
+    id: String,
+) -> Result<Response, String> {
+    let path = state
+        .path(&app, &id)
+        .filter(|path| path.is_file())
+        .ok_or(MISSING)?;
     fs::read(&path)
         .map(Response::new)
         .map_err(|error| fill("The file could not be read: {0}", &[&error]))
@@ -103,11 +133,19 @@ pub fn read_linked_file(app: AppHandle, state: State<'_, LinkedFiles>, id: Strin
 
 /// "Show where": the user picks the file again, and the link follows it.
 #[tauri::command]
-pub async fn locate_linked_file(app: AppHandle, state: State<'_, LinkedFiles>, id: String) -> Result<bool, String> {
+pub async fn locate_linked_file(
+    app: AppHandle,
+    state: State<'_, LinkedFiles>,
+    id: String,
+) -> Result<bool, String> {
     let Some(old) = state.path(&app, &id) else {
         return Ok(false);
     };
-    let mut dialog = app.dialog().file().add_filter("PDF", &["pdf"]).set_title(t("Where is this PDF now?"));
+    let mut dialog = app
+        .dialog()
+        .file()
+        .add_filter("PDF", &["pdf"])
+        .set_title(t("Where is this PDF now?"));
     if let Some(folder) = old.parent().filter(|folder| folder.is_dir()) {
         dialog = dialog.set_directory(folder);
     }
@@ -138,9 +176,26 @@ pub async fn locate_linked_file(app: AppHandle, state: State<'_, LinkedFiles>, i
 /// Forget every link the page no longer stores, so no old path stays behind.
 #[tauri::command(async)]
 pub fn keep_linked_files(app: AppHandle, state: State<'_, LinkedFiles>, ids: Vec<String>) {
-    state.with(&app, |registry| {
-        let before = registry.files.len();
-        registry.files.retain(|id, _| ids.contains(id));
-        ((), registry.files.len() != before)
-    });
+    state.with(&app, |registry| ((), registry.keep(&ids)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tidying_keeps_stored_links_and_links_from_this_run() {
+        let mut registry = Registry::default();
+        for (id, name) in [
+            ("f1", "old.pdf"),
+            ("f2", "stored.pdf"),
+            ("f3", "opening.pdf"),
+        ] {
+            registry.files.insert(id.into(), PathBuf::from(name));
+        }
+        registry.fresh.insert("f3".into());
+        assert!(registry.keep(&["f2".into()]));
+        assert_eq!(registry.files.keys().collect::<Vec<_>>(), ["f2", "f3"]);
+        assert!(!registry.keep(&["f2".into()]));
+    }
 }
